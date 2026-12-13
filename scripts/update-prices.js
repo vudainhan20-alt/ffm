@@ -71,14 +71,36 @@ async function goldPrice(ref) {
 }
 
 const vnd = p => (p > 0 && p < 1000 ? Math.round(p * 1000) : Math.round(p)); // sàn thường trả nghìn đồng
-async function stockPrice(t) { // DNSE Entrade: nến 1 phút gần nhất, dự phòng nến ngày
-  const to = Math.floor(Date.now() / 1000), from = to - 4 * 86400;
-  for (const res of ["1", "1D"]) {
-    try {
-      const j = await (await get(`https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${from}&to=${to}&symbol=${t}&resolution=${res}`)).json();
-      const c = j.c || []; const p = c[c.length - 1];
-      if (p > 0) return vnd(p);
-    } catch (e) { console.log(t, "Entrade", res, "loi:", e.message); }
+// Giá cổ phiếu: thử lần lượt VPS, Google Finance, DNSE Entrade
+async function stockPrice(t) {
+  const srcs = [
+    ["VPS", async () => {
+      const j = await (await get(`https://bgapidatafeed.vps.com.vn/getliststockdata/${t}`)).json();
+      const r = (Array.isArray(j) ? j : [])[0]; return r ? (num(r.lastPrice) || num(r.r)) : 0;
+    }],
+    ["Google", async () => {
+      for (const ex of ["HOSE", "HNX", "UPCOM"]) {
+        try {
+          const h = await (await get(`https://www.google.com/finance/quote/${t}:${ex}?hl=en`, { headers: { Accept: "text/html" } })).text();
+          const m = h.match(/data-last-price="([\d.,]+)"/); if (m) return num(m[1]);
+        } catch (e) { /* thử sàn khác */ }
+      }
+      return 0;
+    }],
+    ["Entrade", async () => {
+      const to = Math.floor(Date.now() / 1000), from = to - 4 * 86400;
+      for (const res of ["1", "1D"]) {
+        try {
+          const j = await (await get(`https://services.entrade.com.vn/chart-api/v2/ohlcs/stock?from=${from}&to=${to}&symbol=${t}&resolution=${res}`, { headers: { Origin: "https://banggia.dnse.com.vn", Referer: "https://banggia.dnse.com.vn/" } })).json();
+          const c = j.c || []; const p = c[c.length - 1]; if (p > 0) return p;
+        } catch (e) { /* thử tiếp */ }
+      }
+      return 0;
+    }]
+  ];
+  for (const [name, fn] of srcs) {
+    try { const p = await fn(); if (p > 0) { console.log(t, "tu", name, vnd(p)); return vnd(p); } console.log(t, name, "khong co du lieu"); }
+    catch (e) { console.log(t, name, "loi:", e.message); }
   }
   return 0;
 }
@@ -100,4 +122,3 @@ async function stockPrice(t) { // DNSE Entrade: nến 1 phút gần nhất, dự
   if (!n) throw new Error("Khong lay duoc gia nao");
   await ref.set({ gold: gold || null, sp }, { merge: true });
 })().catch(e => { console.error(e); process.exit(1); });
-
