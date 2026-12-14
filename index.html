@@ -131,12 +131,14 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
 .grp .gv{font-size:1.5rem}
 .top-row .month{margin:0 auto 0 0;gap:12px}
 
-/* Trợ lý AI */
-#aiCard button:disabled{opacity:.55;cursor:wait}
-#aiAnswer{white-space:pre-wrap}
-#aiSources a{color:var(--in);text-decoration:underline;display:block;margin:5px 0}
-#aiSearchWidget{margin-top:8px}
-#aiSearchWidget a{color:var(--in)}
+/* Trợ lý Gemini */
+#aiOv .sheet{max-height:88%;}
+#aiMessages{display:flex;flex-direction:column;gap:10px;max-height:48vh;overflow:auto;padding:4px 0 12px;font-family:system-ui,sans-serif}
+.ai-msg{max-width:92%;padding:10px 12px;border-radius:13px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.92rem;line-height:1.5}
+.ai-msg.user{align-self:flex-end;background:var(--ink);color:var(--bg)}
+.ai-msg.bot{align-self:flex-start;background:var(--bar);color:var(--ink)}
+#aiPrompt{width:100%;min-height:76px;max-height:150px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+#aiSend:disabled{opacity:.55;cursor:wait}
 </style>
 </head>
 <body>
@@ -148,6 +150,7 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
       <button id="next" aria-label="Tháng sau">›</button>
     </div>
     <button class="theme" id="bell" aria-label="Thông báo" style="position:relative;margin-right:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="bellN" style="display:none;position:absolute;top:-4px;right:-4px;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:#d33;color:#fff;font:700 .7rem/18px system-ui;align-items:center;justify-content:center"></span></button>
+    <button class="theme" id="aiOpen" aria-label="Trợ lý AI" style="margin-right:6px">✦ AI</button>
     <button class="theme" id="gear" aria-label="Cài đặt" aria-haspopup="dialog" style="font-size:1.25rem;line-height:1;padding:8px 11px">⚙</button>
   </div>
 
@@ -170,6 +173,17 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
   </div>
 </div>
 
+  <div class="ov" id="aiOv" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-label="Trợ lý Gemini">
+      <div class="hd"><b>✦ Trợ lý AI Gemini</b><button class="theme" id="aiClose" aria-label="Đóng">✕</button></div>
+      <p id="aiStatus" class="hint" style="margin:0 0 10px">Đang khởi tạo Gemini…</p>
+      <div id="aiMessages" aria-live="polite"><div class="ai-msg bot">Xin chào! Tôi có thể giúp giải đáp câu hỏi về quản lý chi tiêu, lập ngân sách và kiến thức tài chính. Hãy nhập câu hỏi bên dưới.</div></div>
+      <textarea id="aiPrompt" rows="3" placeholder="Ví dụ: Hãy gợi ý cách lập ngân sách chi tiêu gia đình…"></textarea>
+      <button class="add" id="aiSend" style="margin-top:8px">Gửi câu hỏi</button>
+      <p class="hint">AI chỉ nhận nội dung bạn chủ động gửi trong khung chat; app không tự gửi lịch sử thu chi lên Gemini.</p>
+    </div>
+  </div>
+
   <div id="syncBar" style="margin:0 0 10px;font-size:.8rem;color:var(--muted);font-family:system-ui,sans-serif"></div>
 
   <div class="tabs" id="tabBar" style="display:none"><button data-p="pgHome" class="on">Tổng quan</button><button data-p="pgTx">Giao dịch</button></div>
@@ -187,21 +201,6 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
       <div><span style="display:none">Quỹ tháng trước</span><b class="fund" id="sumIn" style="display:none">0 ₫</b><span id="cashLine" style="display:block;font-size:.78rem;line-height:1.55;margin-top:6px"></span></div>
       <div style="display:none">Đầu tư (tháng)<b class="inv" id="sumInv">0 ₫</b><span id="invSum" style="display:block;font-size:.78rem;line-height:1.55;margin-top:6px"></span></div>
     </div>
-  </div>
-  <div class="card" id="aiCard">
-    <h2>🤖 Trợ lý AI tài chính</h2>
-    <p class="sub" style="margin:0 0 12px;font-size:.82rem">Phân tích tài chính gia đình, kinh tế vĩ mô, vàng và chứng khoán Việt Nam. Khi chọn phân tích gia đình hoặc định hướng đầu tư, app chỉ gửi số liệu tổng hợp, không gửi từng giao dịch hay thông tin đăng nhập.</p>
-    <textarea id="aiQuestion" rows="3" placeholder="Nhập câu hỏi riêng (không bắt buộc), ví dụ: Lãi suất tăng thì nên lưu ý gì?" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif;resize:vertical"></textarea>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-      <button class="add" id="aiHouse" type="button">Phân tích tài chính nhà mình</button>
-      <button class="add" id="aiMacro" type="button" style="background:var(--surface);color:var(--ink);border:1px solid var(--line)">Vĩ mô & thị trường</button>
-      <button class="add" id="aiInvest" type="button" style="grid-column:1/-1;background:#8a641b">Định hướng đầu tư</button>
-    </div>
-    <p id="aiStatus" class="sub" role="status" style="margin:10px 0 0;font-size:.8rem"></p>
-    <div id="aiAnswer" style="display:none;margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font: .92rem/1.6 system-ui,sans-serif;overflow-wrap:anywhere;white-space:pre-wrap"></div>
-    <div id="aiSources" style="font: .82rem/1.5 system-ui,sans-serif"></div>
-    <div id="aiSearchWidget" style="font: .8rem/1.5 system-ui,sans-serif"></div>
-    <p class="hint" style="margin-top:10px">Thông tin chỉ nhằm tham khảo, có thể sai hoặc thay đổi. Không phải lời khuyên của cố vấn tài chính; bạn cần tự kiểm tra rủi ro và quyết định. AI không tự thực hiện giao dịch.</p>
   </div>
   </section>
 
@@ -299,10 +298,10 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
   </section>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/12.9.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.9.0/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.9.0/firebase-firestore-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/12.9.0/firebase-app-check-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check-compat.js"></script>
 <script>
 const CATS={out:["Ăn uống","Đi lại","Nhà ở","Hóa đơn","Mua sắm","Sức khỏe","Giải trí","Khác"],in:["Lương","Thưởng","Bán hàng","Lãi tiết kiệm","Ngoại tệ","Khác"],inv:["Vàng","Chứng khoán","Tiền mặt TK chứng khoán","Gửi tiết kiệm"],debt:["Vay ngân hàng","Thẻ tín dụng","Vay người quen","Trả góp","Khác"],fund:["Nạp vào quỹ","Rút khỏi quỹ"]};
 const SP0={VCB:{p:50800,d:"19/11/2026"},VNM:{p:51100,d:"19/11/2026"},FPT:{p:45000,d:"20/11/2026"},MBS:{p:15500,d:"20/11/2026"}};const FXR={USD:{p:25650,d:"28/11/2026"},EUR:{p:27912,d:"28/11/2026"},JPY:{p:157.83,d:"28/11/2026"},AUD:{p:16931,d:"28/11/2026"},GBP:{p:33352,d:"28/11/2026"},CNY:{p:3833,d:"27/11/2026"}};let sp={...SP0,...FXR};function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
@@ -310,7 +309,6 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("vi-VN")+" ₫";
 function load(){try{data=JSON.parse(localStorage.getItem("sothuchi")||"[]")}catch(e){data=[]}}
 let DB=null,lastTx={},lastSn={},lastCfg="";
-let appCheckReady=Promise.resolve();
 function save(){if(DB)return pushDb();try{localStorage.setItem("sothuchi",JSON.stringify(data))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function updChi(){$("chi").hidden=!(type==="inv"&&$("cat").value==="Vàng");$("who").hidden=!(type==="debt"&&$("cat").value==="Vay người quen");updWho();const st=type==="inv"&&$("cat").value==="Chứng khoán";$("sdir").hidden=!(type==="inv"&&["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes($("cat").value));$("tk").hidden=$("qty").hidden=$("src").hidden=!st;const isGold=type==="inv"&&$("cat").value==="Vàng";$("chi").hidden=!isGold;const fx0=isFx();$("cur").hidden=!fx0;$("qty").hidden=!(st||fx0);$("px").hidden=!(st||isGold);$("amount").hidden=fx0;$("qty").placeholder=fx0?"Số lượng ngoại tệ":"Số lượng cổ phiếu";$("px").placeholder=isGold?"Giá mua / chỉ (₫)":fx0?"Tỷ giá (₫ / 1 đơn vị)":"Giá mua / cổ phiếu (₫)";updTk();updFxHint();$("pastBox").hidden=type!=="inv"&&type!=="debt"&&!fx0;$("pastTx").textContent=fx0?"Đổi từ tiền mặt (trừ quỹ)":type==="debt"?"Nợ / khoản vay từ trước, không trừ quỹ":"Đã đầu tư từ trước, không trừ quỹ"}
@@ -633,6 +631,7 @@ function pushDb(){if(!DB)return;const tx=DB.collection("tx"),cur={};data.forEach
 function legacyCount(){try{return JSON.parse(localStorage.getItem("sothuchi")||"[]").length}catch(e){return 0}}
 function updSync(){const b=$("syncBar");if(!DB){b.textContent="";return}const n=legacyCount();b.innerHTML=n?'<button id="impBtn" style="width:auto;height:auto;padding:6px 10px;font-size:.8rem">Đưa '+n+' giao dịch cũ trên máy này lên bản chung</button>':"";const ib=$("impBtn");if(ib)ib.onclick=importLegacy}
 function importLegacy(){let ld=[],ls={},lsp=null,lg=null;try{ld=JSON.parse(localStorage.getItem("sothuchi")||"[]");ls=JSON.parse(localStorage.getItem("quycuoi")||"{}");lsp=JSON.parse(localStorage.getItem("giacp")||"null");lg=JSON.parse(localStorage.getItem("giavang")||"null")}catch(e){}ld.forEach(x=>{if(!data.some(y=>y.id===x.id))data.push(x)});Object.keys(ls).forEach(k=>{if(!snap[k])snap[k]=ls[k]});if(lsp)sp={...sp,...lsp};applyFx();if(lg&&lg.p)gold=lg;pushDb();["sothuchi","quycuoi","giacp","giavang"].forEach(k=>{try{localStorage.removeItem(k)}catch(e){}});updSync();render()}
+const APP_CHECK_SITE_KEY="6LdfeEYuAAAAAJM_uS7_mj8hWHRiScHZBdWPab1w";
 const FIREBASE_CONFIG={
   apiKey:"AIzaSyBP5C4sY4dExpiUjVPdVHYIEO2eUW90Yfc",
   authDomain:"family-financial-managem-16d84.firebaseapp.com",
@@ -657,7 +656,7 @@ o.hidden=false;seen=Date.now();try{localStorage.setItem(KEY,seen)}catch(e){}upd(
 document.getElementById("bellX").onclick=()=>o.hidden=true;o.onclick=e=>{if(e.target===o)o.hidden=true};
 const r0=render;render=function(){r0.apply(this,arguments);try{upd()}catch(e){}}}
 function authUI(show){let o=document.getElementById("loginOv");if(!o){o=document.createElement("div");o.id="loginOv";o.style.cssText="position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px;font-family:system-ui,sans-serif";o.innerHTML='<div style="width:100%;max-width:340px"><h1 style="margin:0 0 4px;font-size:1.6rem">FFM</h1><p class="sub" style="margin:0 0 16px">Đăng nhập để xem sổ thu chi của gia đình.</p><input id="lgE" type="email" autocomplete="username" placeholder="Email" style="width:100%;margin-bottom:8px"><input id="lgP" type="password" autocomplete="current-password" placeholder="Mật khẩu" style="width:100%;margin-bottom:8px"><p id="lgErr" class="sub" style="color:var(--out);min-height:1.2em;margin:0 0 8px"></p><button id="lgGo" class="add" style="width:100%">Đăng nhập</button></div>';document.body.appendChild(o);const go=()=>{$("lgErr").textContent="";firebase.auth().signInWithEmailAndPassword($("lgE").value.trim(),$("lgP").value).catch(e=>{$("lgErr").textContent=/network/.test(e.code)?"Không có mạng để đăng nhập lần đầu.":"Sai email hoặc mật khẩu."})};$("lgGo").onclick=go;$("lgP").onkeydown=e=>{if(e.key==="Enter")go()}}o.hidden=!show;o.style.display=show?"flex":"none"}
-function startDb(){document.getElementById("logoutBtn").onclick=()=>firebase.auth().signOut().then(()=>location.reload());if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{appCheckReady=Promise.resolve(firebase.appCheck().activate(new firebase.appCheck.ReCaptchaEnterpriseProvider("6LdfeEYuAAAAAJM_uS7_mj8hWHRiScHZBdWPab1w"),true))}catch(e){appCheckReady=Promise.reject(e)}firebase.auth().onAuthStateChanged(u=>{authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp=v.sp;if(v.gold)gold=v.gold}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
+function startDb(){document.getElementById("logoutBtn").onclick=()=>firebase.auth().signOut().then(()=>location.reload());if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{const ac=firebase.appCheck();ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),true);window.ffmAppCheckReady=Promise.resolve()}catch(e){window.ffmAppCheckError=e;window.ffmAppCheckReady=Promise.reject(e);window.ffmAppCheckReady.catch(()=>{})}firebase.auth().onAuthStateChanged(u=>{window.ffmSignedIn=!!u;authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp=v.sp;if(v.gold)gold=v.gold}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
 function renderFx(){const g={};data.filter(x=>x.t==="fx").forEach(x=>{const o=g[x.cur]||(g[x.cur]={q:0,c:0});o.q+=x.qty||0;o.c+=x.amt});const ks=Object.keys(g).filter(k=>g[k].q>0).sort();$("fxNote").textContent="Ngoại tệ đang có, tự quy đổi theo tỷ giá có sẵn trong app (Vietcombank, giá mua chuyển khoản, ngày 28/11/2026; riêng CNY theo Techcombank ngày 27/11/2026) và chỉ tính vào Tổng tài sản. Mỗi lần nhập là cộng thêm; bấm ✎ trong Lịch sử để chỉnh số.";if(!ks.length){$("fx").innerHTML='<p class="empty">Chưa có ngoại tệ. Chọn nhóm Ngoại tệ ở phần thêm, rồi nhập mã và số ngoại tệ đang có.</p>';return}const tot=ks.reduce((s,k)=>s+(sp[k]?g[k].q*sp[k].p:g[k].c),0);$("fx").innerHTML=`<div class="row" style="margin-bottom:10px"><div>Tổng ngoại tệ quy đổi<b>${fmt(tot)}</b></div></div>`+ks.map(k=>{const o=g[k],r=sp[k]?sp[k].p:0,val=r?o.q*r:o.c;return `<div class="cat"><div class="top"><span><b>${esc(k)}</b> · ${o.q.toLocaleString("vi-VN")}</span><span>≈ ${fmt(val)}</span></div><div class="sub" style="margin:4px 0 0;font-size:.8rem">${r?"1 "+esc(k)+" = "+r.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫ · tỷ giá ngày "+sp[k].d:"Chưa có tỷ giá cho mã này"}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input data-fk="${esc(k)}" inputmode="decimal" placeholder="Tỷ giá mới (₫)" style="margin:0;padding:8px"><button type="button" class="chip" data-sell="fx:${esc(k)}">Bán</button></div>${data.filter(x=>x.t==="fx"&&x.cur===k).map(x=>`<div class="item" style="padding:6px 0"><div class="m"><span>${x.date.split("-").reverse().join("/")} · ${(x.qty||0).toLocaleString("vi-VN")} ${esc(k)}</span></div>${x.sell?"":`<button class="del" data-edit="${x.id}" aria-label="Sửa">✎</button>`}<button class="del" data-id="${x.id}" aria-label="Xóa">×</button></div>`).join("")}</div>`}).join("")}
 function updFxHint(){const r=sp[$("cur").value],q=num($("qty").value);$("fxHint").hidden=!isFx();$("fxHint").textContent=r?"Tỷ giá tự động ngày "+r.d+": 1 "+$("cur").value+" = "+r.p.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫"+(q?" · ≈ "+fmt(q*r.p):""):"Chọn ngoại tệ để tự quy đổi."}
 $("cur").onchange=updFxHint;$("qty").addEventListener("input",updFxHint);
@@ -700,82 +699,90 @@ $("date").value=today();applyTheme();fillCats();load();render();updSync();startD
     h.onclick=()=>{const v=c.classList.contains("collapsed");ap(v);st[c.id]=v;try{localStorage.setItem("cardOpen",JSON.stringify(st))}catch(e){}};
   });
 }catch(e){}})();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
+import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-ai.js";
 
-// Firebase AI Logic: chỉ truyền dữ liệu tổng hợp khi người dùng chủ động chọn phân tích gia đình.
-const FFM_AI_MODEL="gemini-4-hydrogen";
-const FFM_AI_SITE="https://www.gstatic.com/firebasejs/12.9.0/";
-let ffmAiModelPromise=null,ffmAiBusy=false;
-function ffmMoney(n){return Math.round(Number(n)||0).toLocaleString("vi-VN");}
-function ffmHouseholdSummary(){
-  const now=today(),mk=now.slice(0,7),monthRows=data.filter(x=>String(x.date||"").startsWith(mk));
-  const sum=(rows,fn)=>rows.reduce((a,x)=>a+(Number(fn(x))||0),0);
-  const income=sum(data.filter(x=>x.t==="in"),x=>x.amt);
-  const expenses=sum(data.filter(x=>x.t==="out"),x=>x.amt);
-  const goldQty=sum(data.filter(x=>x.t==="inv"&&x.cat==="Vàng"),x=>x.chi);
-  const goldValue=goldQty*(Number(gold.p)||0);
-  const stockValue=stockVal();
-  const foreignValue=fxTotal();
-  const depositValue=sum(data.filter(x=>x.t==="inv"&&x.cat==="Gửi tiết kiệm"),x=>sg(x));
-  const brokerageCash=sum(data.filter(x=>x.t==="inv"&&x.cat==="Tiền mặt TK chứng khoán"),x=>sg(x))-sum(data.filter(x=>x.fromAcc),x=>x.amt);
-  const otherInvestments=sum(data.filter(x=>x.t==="inv"&&!(["Vàng","Chứng khoán","Tiền mặt TK chứng khoán","Gửi tiết kiệm"].includes(x.cat))),x=>sg(x));
-  const debt=sum(data.filter(x=>x.t==="debt"),x=>x.dir==="repay"?-x.amt:x.amt);
-  const cash=stat(mk).end;
-  const monthIncome=sum(monthRows.filter(x=>x.t==="in"),x=>x.amt);
-  const monthExpense=sum(monthRows.filter(x=>x.t==="out"),x=>x.amt);
-  const assets=cash+goldValue+stockValue+foreignValue+depositValue+brokerageCash+otherInvestments;
-  return {currency:"VND",asOf:now,period:mk,monthly:{income:monthIncome,expenses:monthExpense,cashBalance:cash},allTime:{recordedIncome:income,recordedExpenses:expenses},assets:{cash,gold:{quantityChi:Math.round(goldQty*1000)/1000,estimatedMarketValue:goldValue,pricePerChi:Number(gold.p)||0},VietnamStocksEstimatedMarketValue:stockValue,foreignCurrencyEstimatedValue:foreignValue,bankDeposits:depositValue,brokerageCash,otherInvestments},liabilities:{recordedNetDebt:debt},estimatedNetWorth:assets-debt};
+const $ai = id => document.getElementById(id);
+const aiOv = $ai("aiOv"), aiMessages = $ai("aiMessages"), aiPrompt = $ai("aiPrompt");
+let aiChat = null, aiBusy = false;
+function addAiMessage(text, who) {
+  const el = document.createElement("div");
+  el.className = "ai-msg " + (who === "user" ? "user" : "bot");
+  el.textContent = text;
+  aiMessages.appendChild(el);
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+  return el;
 }
-async function ffmGetAiModel(){
-  if(ffmAiModelPromise)return ffmAiModelPromise;
-  ffmAiModelPromise=(async()=>{
-    await appCheckReady;
-    const [appMod,aiMod]=await Promise.all([
-      import(FFM_AI_SITE+"firebase-app.js"),
-      import(FFM_AI_SITE+"firebase-ai.js")
-    ]);
-    const app=appMod.getApp();
-    const ai=aiMod.getAI(app,{backend:new aiMod.GoogleAIBackend()});
-    return aiMod.getGenerativeModel(ai,{model:FFM_AI_MODEL,tools:[{googleSearch:{}}]});
-  })();
-  try{return await ffmAiModelPromise}catch(e){ffmAiModelPromise=null;throw e}
-}
-function ffmShowAiText(el,text){el.textContent=text||"AI không trả về nội dung.";el.style.display="block";}
-function ffmEscape(s){return String(s||"").replace(/[&<>\"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
-async function runFFMAI(mode){
-  if(ffmAiBusy)return;
-  const status=$("aiStatus"),answer=$("aiAnswer"),sources=$("aiSources"),widget=$("aiSearchWidget");
-  const buttons=[$("aiHouse"),$("aiMacro"),$("aiInvest")];
-  ffmAiBusy=true;buttons.forEach(b=>b.disabled=true);status.textContent="Đang kết nối Gemini và tìm thông tin mới…";answer.style.display="none";sources.innerHTML="";widget.innerHTML="";
-  try{
-    if(!firebase||!firebase.auth||!firebase.auth().currentUser)throw new Error("Vui lòng đăng nhập vào sổ thu chi trước khi dùng AI.");
-    const model=await ffmGetAiModel();
-    const question=$("aiQuestion").value.trim();
-    const summary=(mode==="household"||mode==="invest")?ffmHouseholdSummary():null;
-    let task="";
-    if(mode==="household")task="Phân tích sức khỏe tài chính hộ gia đình từ số liệu tổng hợp dưới đây: dòng tiền, mức chi tiêu, tài sản, nợ, điểm mạnh/yếu và 3 việc ưu tiên. Không tự suy đoán thông tin còn thiếu.";
-    if(mode==="macro")task="Phân tích kinh tế vĩ mô và thị trường hiện tại, ưu tiên Việt Nam: lạm phát, lãi suất, tỷ giá USD/VND, tăng trưởng, chính sách tiền tệ, giá vàng, thị trường chứng khoán HOSE/HNX/UPCoM và yếu tố quốc tế. Nêu ngày dữ liệu, nguồn, điều gì đã xác nhận và điều gì chỉ là nhận định.";
-    if(mode==="invest")task="Đề xuất các kịch bản phân bổ tài sản tham khảo cho hộ gia đình dựa trên số liệu tổng hợp: tiền mặt/dự phòng, tiền gửi, vàng, cổ phiếu Việt Nam và trả nợ. Đưa ra phương án thận trọng/cân bằng/tăng trưởng, thời hạn, điều kiện áp dụng, rủi ro và dấu hiệu cần điều chỉnh. Không khuyến nghị mua bán mã cụ thể nếu thiếu dữ liệu định giá cập nhật.";
-    const prompt=["Bạn là trợ lý phân tích tài chính bằng tiếng Việt. Hãy trình bày rõ ràng, có ngày tháng, tách dữ kiện khỏi nhận định, nêu nguồn và mức độ không chắc chắn. Không hứa lợi nhuận, không bịa số liệu, không coi đây là tư vấn đầu tư chuyên nghiệp.",task,summary?"SỐ LIỆU TỔNG HỢP CỦA GIA ĐÌNH (VND): "+JSON.stringify(summary):"Không có dữ liệu tài chính cá nhân được gửi trong yêu cầu này.",question?"CÂU HỎI BỔ SUNG: "+question:""].filter(Boolean).join("\n\n");
-    const result=await model.generateContent(prompt);
-    const response=result.response;
-    ffmShowAiText(answer,response.text());
-    const gm=response.candidates&&response.candidates[0]&&response.candidates[0].groundingMetadata;
-    if(gm&&Array.isArray(gm.groundingChunks)){
-      const refs=[];gm.groundingChunks.forEach(ch=>{const w=ch.web;if(w&&w.uri&&!refs.some(x=>x.uri===w.uri))refs.push({uri:w.uri,title:w.title||w.uri})});
-      if(refs.length)sources.innerHTML='<div style="font-weight:700;margin:10px 0 4px">Nguồn tham khảo từ Google Search</div>'+refs.map(r=>'<a href="'+ffmEscape(r.uri)+'" target="_blank" rel="noopener noreferrer">'+ffmEscape(r.title)+'</a>').join("");
-    }
-    const rendered=gm&&gm.searchEntryPoint&&gm.searchEntryPoint.renderedContent;
-    if(rendered){const wrap=document.createElement("div");wrap.innerHTML=rendered;widget.appendChild(wrap)}
-    status.textContent="Hoàn tất. Hãy kiểm tra ngày cập nhật và mở các nguồn tham khảo trước khi quyết định.";
-  }catch(e){
-    const msg=String(e&&e.message||e);
-    status.textContent="Chưa gọi được Gemini: "+msg+". Nếu báo App Check/reCAPTCHA, cần kiểm tra Site Key đã đăng ký cho đúng ứng dụng web và tên miền GitHub Pages.";
-  }finally{ffmAiBusy=false;buttons.forEach(b=>b.disabled=false)}
-}
-$("aiHouse").onclick=()=>runFFMAI("household");
-$("aiMacro").onclick=()=>runFFMAI("macro");
-$("aiInvest").onclick=()=>runFFMAI("invest");
+function setAiStatus(text) { $ai("aiStatus").textContent = text; }
+try {
+  // Tạo Firebase app riêng cho Gemini bằng Modular SDK.
+  // Giữ nguyên Firebase Compat mặc định đang dùng cho đăng nhập và Firestore.
+  const app = initializeApp({
+    apiKey: "AIzaSyBP5C4sY4dExpiUjVPdVHYIEO2eUW90Yfc",
+    authDomain: "family-financial-managem-16d84.firebaseapp.com",
+    projectId: "family-financial-managem-16d84",
+    storageBucket: "family-financial-managem-16d84.firebasestorage.app",
+    messagingSenderId: "418948740624",
+    appId: "1:418948740624:web:5c78d2bb5e322ee5423c95",
+    measurementId: "G-M4YYLJ143W"
+  }, "geminiAI");
 
+  // Khởi tạo App Check cho chính Firebase app mà Gemini sử dụng.
+  initializeAppCheck(app, {
+    provider: new ReCaptchaEnterpriseProvider("6LdfeEYuAAAAAJM_uS7_mj8hWHRiScHZBdWPab1w"),
+    isTokenAutoRefreshEnabled: true
+  });
+
+  const ai = getAI(app, { backend: new GoogleAIBackend() });
+  const model = getGenerativeModel(ai, {
+    model: "gemini-4-hydrogen",
+    systemInstruction: "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời rõ ràng, dễ hiểu, ưu tiên hướng dẫn thực tế. Không tự nhận là chuyên gia tư vấn đầu tư và không khẳng định dữ liệu thị trường nếu không có nguồn cập nhật. Không yêu cầu người dùng gửi mật khẩu, mã OTP hoặc thông tin đăng nhập."
+  });
+  aiChat = model.startChat({ history: [] });
+  setAiStatus("Gemini đã sẵn sàng. Bạn có thể đặt câu hỏi.");
+} catch (err) {
+  console.error("Gemini init error:", err);
+  setAiStatus("Chưa khởi tạo được Gemini. Hãy kiểm tra kết nối và cấu hình Firebase AI Logic.");
+}
+
+$ai("aiOpen").addEventListener("click", () => { aiOv.hidden = false; aiPrompt.focus(); });
+$ai("aiClose").addEventListener("click", () => { aiOv.hidden = true; });
+aiOv.addEventListener("click", e => { if (e.target === aiOv) aiOv.hidden = true; });
+async function sendAi() {
+  const prompt = aiPrompt.value.trim();
+  if (!prompt || aiBusy) return;
+  if (!window.firebase?.auth?.().currentUser) {
+    addAiMessage("Bạn cần đăng nhập vào FFM trước khi sử dụng trợ lý AI.", "bot");
+    return;
+  }
+  if (!aiChat) {
+    addAiMessage("Gemini chưa khởi tạo được. Hãy tải lại ứng dụng; nếu vẫn lỗi, kiểm tra cấu hình Firebase AI Logic.", "bot");
+    return;
+  }
+  aiBusy = true;
+  $ai("aiSend").disabled = true;
+  addAiMessage(prompt, "user");
+  aiPrompt.value = "";
+  const wait = addAiMessage("Gemini đang trả lời…", "bot");
+  try {
+    const result = await aiChat.sendMessage(prompt);
+    wait.textContent = result.response.text() || "Gemini chưa có nội dung trả lời.";
+  } catch (err) {
+    console.error("Gemini request error:", err);
+    wait.textContent = "Không gửi được câu hỏi. Hãy kiểm tra mạng, App Check và trạng thái Firebase AI Logic. Chi tiết: " + (err?.message || "Lỗi không xác định");
+  } finally {
+    aiBusy = false;
+    $ai("aiSend").disabled = false;
+    aiMessages.scrollTop = aiMessages.scrollHeight;
+  }
+}
+$ai("aiSend").addEventListener("click", sendAi);
+aiPrompt.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAi(); }
+});
 </script>
 </body>
 </html>
