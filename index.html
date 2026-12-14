@@ -560,7 +560,7 @@ function applyTheme(){const r=document.documentElement;if(TH==="auto")delete r.d
 $("gear").onclick=()=>{updSet();$("setOv").hidden=false;$("setClose").focus()};
 $("setClose").onclick=()=>{$("setOv").hidden=true;$("gear").focus()};
 $("setOv").onclick=e=>{if(e.target===$("setOv"))$("setClose").onclick()};
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("setOv").hidden)$("setClose").onclick()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(!$("setOv").hidden)$("setClose").onclick();if(!$("aiOv").hidden)$("aiClose").onclick()}});
 $("themeSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;TH=b.dataset.th;try{localStorage.setItem("theme",TH)}catch(err){}applyTheme()};
 $("meSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;ME=ME===b.dataset.me?"":b.dataset.me;try{localStorage.setItem("me",ME)}catch(err){}updSet()};
 $("expBtn").onclick=()=>{const b=$("ioBox");b.hidden=false;$("impGoBtn").hidden=true;b.value=JSON.stringify({v:1,data,snap,sp,gold});b.focus();b.select()};
@@ -915,13 +915,9 @@ async function sendAi() {
       const financialContext = window.ffmGetAiContext();
       if (financialContext !== lastContextHash) {
         lastContextHash = financialContext;
-        messageToSend = "DỮ LIỆU TÀI CHÍNH HIỆN TẠI (VND):
-" + financialContext + "
-
-CÂU HỎI: " + prompt;
+        messageToSend = "DỮ LIỆU TÀI CHÍNH HIỆN TẠI (VND):\n" + financialContext + "\n\nCÂU HỎI: " + prompt;
       } else {
-        messageToSend = "(Dùng lại dữ liệu tài chính đã gửi ở lượt trước)
-CÂU HỎI: " + prompt;
+        messageToSend = "(Dùng lại dữ liệu tài chính đã gửi ở lượt trước)\nCÂU HỎI: " + prompt;
       }
     }
 
