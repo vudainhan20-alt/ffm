@@ -111,7 +111,7 @@ h2{font-size:1.05rem;margin:0 0 12px}
 .card.collapsed>*:not(h2){display:none!important}
 .card>h2.tg{display:flex;justify-content:space-between;align-items:center;cursor:pointer;margin-bottom:12px;user-select:none;-webkit-user-select:none}
 .card.collapsed>h2.tg{margin-bottom:0}
-body:not(.notes) :is(.top-row .sub,#gpNote,#spNote,#fxNote,#histBody>p.sub,#hold p.sub){display:none}
+body:not(.notes) :is(.top-row .sub,#spNote,#fxNote,#histBody>p.sub,#hold p.sub){display:none}
 .hdrBtns{display:flex;gap:6px;align-items:flex-start}
 .row b{font-size:1.15rem}
 .balance{font-size:2.6rem}
@@ -139,6 +139,32 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
 .ai-msg.bot{align-self:flex-start;background:var(--bar);color:var(--ink)}
 #aiPrompt{width:100%;min-height:76px;max-height:150px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
 #aiSend:disabled{opacity:.55;cursor:wait}
+
+/* bố cục chat */
+#aiOv .sheet{height:90vh;height:90dvh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden;padding-top:14px}
+#aiOv .hd{margin-bottom:4px}
+#aiStatus{font-size:.72rem!important;margin:0 0 8px!important}
+#aiMessages{flex:1;min-height:0;max-height:none;gap:14px;padding:12px 0;border-top:1px solid var(--line);overscroll-behavior:contain}
+#aiMessages:empty::before{content:"Hỏi về thu chi, nợ, đầu tư hoặc dòng tiền của gia đình bạn.";margin:auto;text-align:center;color:var(--muted);max-width:240px}
+.ai-msg{flex:none;font-size:.95rem;line-height:1.55}
+.ai-msg.user{max-width:82%;border-radius:18px 18px 4px 18px}
+.ai-msg.bot{max-width:100%;background:transparent;padding:0;white-space:normal}
+.ai-msg h4{margin:10px 0 4px;font-size:1rem}
+.ai-msg p{margin:0 0 8px}
+.ai-msg ul,.ai-msg ol{margin:0 0 8px;padding-left:20px}
+.ai-msg li{margin-bottom:4px}
+.ai-msg li::marker{color:var(--in)}
+.ai-msg>:last-child{margin-bottom:0}
+.ai-bar{display:flex;gap:8px;align-items:flex-end;padding-top:8px}
+.ai-bar #aiPrompt{flex:1;min-height:46px;height:46px;max-height:120px;margin:0;resize:none;border-radius:23px;padding:11px 16px}
+.ai-bar #aiSend{width:46px;height:46px;flex:none;margin:0!important;padding:0;border-radius:50%;font-size:1.3rem}
+#aiOv .ai-bar~.hint{font-size:.68rem;text-align:center}
+
+/* thẻ báo lỗi chat */
+.ai-msg.bot.err{border:1px solid color-mix(in srgb,var(--out) 35%,transparent);background:color-mix(in srgb,var(--out) 8%,var(--surface));border-radius:14px;padding:12px 14px;white-space:normal}
+.ai-msg.err b{display:block;color:var(--out);margin-bottom:4px}
+.ai-msg.err details{margin-top:8px;font-size:.75rem;color:var(--muted)}
+.ai-msg.err .chip{margin-top:10px}
 </style>
 </head>
 <body>
@@ -178,8 +204,7 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
       <div class="hd"><b>✦ Trợ lý AI Gemini</b><button class="theme" id="aiClose" aria-label="Đóng">✕</button></div>
       <p id="aiStatus" class="hint" style="margin:0 0 10px">Đang khởi tạo Gemini…</p>
       <div id="aiMessages" aria-live="polite"><div class="ai-msg bot">Xin chào! Tôi có thể giúp giải đáp câu hỏi về quản lý chi tiêu, lập ngân sách và kiến thức tài chính. Hãy nhập câu hỏi bên dưới.</div></div>
-      <textarea id="aiPrompt" rows="3" placeholder="Ví dụ: Hãy gợi ý cách lập ngân sách chi tiêu gia đình…"></textarea>
-      <button class="add" id="aiSend" style="margin-top:8px">Gửi câu hỏi</button>
+      <div class="ai-bar"><textarea rows="1" id="aiPrompt" placeholder="Ví dụ: Hãy gợi ý cách lập ngân sách chi tiêu gia đình…"></textarea><button class="add" id="aiSend" aria-label="Gửi câu hỏi">↑</button></div>
       <p class="hint">Khi bạn hỏi về tài chính, app sẽ gửi dữ liệu tổng hợp và tối đa 25 giao dịch mới nhất lên Gemini để phân tích. Không gửi mật khẩu hoặc thông tin đăng nhập.</p>
     </div>
   </div>
@@ -428,7 +453,7 @@ function renderGoldLots(){
 }
 function renderGold(){
   if(document.activeElement!==$("gp"))$("gp").value=gold.p.toLocaleString("vi-VN");
-  $("gpNote").textContent="Cập nhật: "+gold.d+". Nhập lại khi giá thay đổi.";
+  $("gpNote").textContent="Cập nhật ngày: "+(/\d/.test(gold.d||"")?gold.d:"chưa rõ, hãy nhập lại giá")+".";
   const g=data.filter(x=>x.t==="inv"&&x.cat==="Vàng");
   if(!g.length){$("gold").innerHTML='<p class="empty">Chưa có vàng. Chọn Đầu tư, nhóm Vàng, rồi nhập số chỉ và số tiền đã mua.</p>';return}
   const chi=g.reduce((s,x)=>s+(x.chi||0),0),cost=g.reduce((s,x)=>s+x.amt,0);
@@ -598,7 +623,7 @@ $("stock").onclick=$("fx").onclick=lotClick;
 $("cat").onchange=updChi;
 try{const g=JSON.parse(localStorage.getItem("giavang")||"null");if(g&&g.p)gold={p:g.p,d:g.d}}catch(e){}
 $("gp").value=gold.p.toLocaleString("vi-VN");
-$("gp").oninput=e=>{const v=e.target.value.replace(/\D/g,"");e.target.value=v?Number(v).toLocaleString("vi-VN"):"";gold={p:Number(v)||0,d:"bạn tự nhập"};if(DB)pushDb();else try{localStorage.setItem("giavang",JSON.stringify(gold))}catch(err){}renderGold()};
+$("gp").oninput=e=>{const v=e.target.value.replace(/\D/g,"");e.target.value=v?Number(v).toLocaleString("vi-VN"):"";gold={p:Number(v)||0,d:new Date().toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric"})};if(DB)pushDb();else try{localStorage.setItem("giavang",JSON.stringify(gold))}catch(err){}renderGold()};
 $("assetPie").onclick=e=>{if(e.target.closest("[data-add]")){if(editId)$("cancelBtn").onclick();formOpen=true;setDm(false);setHist(false);fillCats();showPg("pgTx",1);return}if(e.target.closest("[data-debt]")){debtOpen=!debtOpen;render();return}if(e.target.closest("[data-cash]")){showPg("pgCash",1);render()}};
 {const fb=$("fundBox");$("fundSlot").appendChild(fb);fb.hidden=false;fb.style.cssText="margin:0";$("fundCalc").hidden=false}
 $("backHome2").onclick=()=>showPg("pgHome",-1);
@@ -836,7 +861,65 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.
 
 const $ai = id => document.getElementById(id);
 const aiOv = $ai("aiOv"), aiMessages = $ai("aiMessages"), aiPrompt = $ai("aiPrompt");
-let aiChat = null, aiBusy = false, lastContextHash = "";
+let aiBackend = null, aiHistory = [], aiBusy = false, lastContextHash = "";
+
+// Thứ tự ưu tiên: mạnh nhất trước. Muốn đổi thứ tự hoặc thêm/bớt model thì sửa ở đây.
+const AI_MODELS = [        // chỉ dùng model không bắt buộc bật thanh toán
+  "gemini-4-hydrogen",
+  "gemini-3.8-flash",
+  "gemini-3.6-flash",       // dự phòng
+  "gemini-3.5-flash-lite",
+  "gemini-3.1-flash-lite"   // dự phòng cuối
+];
+const AI_SYSTEM = "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời ngắn gọn, rõ ràng, đi thẳng vào trọng tâm bằng gạch đầu dòng khi cần. Không tự nhận là chuyên gia tư vấn đầu tư. Không yêu cầu mật khẩu hay mã OTP.";
+const aiBlockedUntil = {}; // model đang tạm nghỉ sau khi lỗi
+
+// Đổi Markdown cơ bản sang HTML (đã chặn mã HTML từ nội dung)
+function mdToHtml(md) {
+  const esc = t => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const inline = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/(^|[^*])\*(?!\s)([^*]+?)\*/g, "$1<i>$2</i>").replace(/`([^`]+)`/g, "$1");
+  let html = "", list = "";
+  const close = () => { if (list) { html += "</" + list + ">"; list = ""; } };
+  for (const line of md.split("\n")) {
+    let m;
+    if ((m = line.match(/^\s*(?:[-*•]|(\d+)[.)])\s+(.*)/))) {
+      const tag = m[1] ? "ol" : "ul";
+      if (list !== tag) { close(); list = tag; html += m[1] ? '<ol start="' + m[1] + '">' : "<ul>"; }
+      html += "<li>" + inline(m[2]) + "</li>";
+    } else {
+      close();
+      if ((m = line.match(/^#{1,6}\s+(.*)/))) html += "<h4>" + inline(m[1]) + "</h4>";
+      else if (line.trim() && !/^\s*-{3,}\s*$/.test(line)) html += "<p>" + inline(line) + "</p>";
+    }
+  }
+  close();
+  return html;
+}
+
+function showAiError(el, title, hint, detail, retry) {
+  el.className = "ai-msg bot err";
+  el.textContent = "";
+  const add = (tag, text, parent = el) => {
+    const n = document.createElement(tag);
+    n.textContent = text;
+    parent.appendChild(n);
+    return n;
+  };
+  add("b", "⚠️ " + title);
+  add("div", hint);
+  if (detail) {
+    const d = add("details", "");
+    add("summary", "Chi tiết lỗi", d);
+    add("div", detail, d);
+  }
+  if (retry) {
+    const btn = add("button", "↻ Thử lại");
+    btn.type = "button";
+    btn.className = "chip";
+    btn.onclick = retry;
+  }
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+}
 
 function addAiMessage(text, who) {
   const el = document.createElement("div");
@@ -864,18 +947,7 @@ try {
     isTokenAutoRefreshEnabled: true
   });
 
-  const ai = getAI(app, { backend: new GoogleAIBackend() });
-  const model = getGenerativeModel(ai, {
-    model: "gemini-4-hydrogen",
-    generationConfig: {
-      thinkingConfig: {
-        thinkingBudget: 0
-      },
-      maxOutputTokens: 2048
-    },
-    systemInstruction: "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời ngắn gọn, rõ ràng, đi thẳng vào trọng tâm bằng gạch đầu dòng khi cần. Không tự nhận là chuyên gia tư vấn đầu tư. Không yêu cầu mật khẩu hay mã OTP."
-  });
-  aiChat = model.startChat({ history: [] });
+  aiBackend = getAI(app, { backend: new GoogleAIBackend() });
   setAiStatus("Gemini đã sẵn sàng. Bạn có thể đặt câu hỏi.");
 } catch (err) {
   console.error("Gemini init error:", err);
@@ -896,38 +968,76 @@ function withTimeout(promise, ms) {
   });
 }
 
-async function streamReply(messageToSend, waitEl) {
-  const streamRes = await withTimeout(aiChat.sendMessageStream(messageToSend), 25000);
+async function streamReply(modelName, messageToSend, waitEl) {
+  const model = getGenerativeModel(aiBackend, {
+    model: modelName,
+    generationConfig: { thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 8192 },
+    systemInstruction: AI_SYSTEM
+  });
+  const chat = model.startChat({ history: [...aiHistory] });
+  const streamRes = await withTimeout(chat.sendMessageStream(messageToSend), 30000);
+  streamRes.response.catch(() => {});
   let fullText = "";
   for await (const chunk of streamRes.stream) {
     const part = chunk.text();
     if (part) {
       fullText += part;
-      waitEl.textContent = fullText;
+      waitEl.innerHTML = mdToHtml(fullText);
       aiMessages.scrollTop = aiMessages.scrollHeight;
     }
   }
-  if (!fullText) {
-    const finalRes = await streamRes.response;
-    fullText = finalRes.text() || "";
+  if (!fullText) fullText = (await streamRes.response).text() || "";
+  return fullText.trim();
+}
+
+// Thời gian tạm nghỉ một model tùy loại lỗi
+function aiCooldown(msg) {
+  if (/429|quota|exhausted|rate.?limit/i.test(msg)) return 10 * 60000;
+  if (/404|not.?found|billing|blaze/i.test(msg)) return 24 * 3600000;
+  if (/500|502|503|overloaded|unavailable/i.test(msg)) return 60000;
+  return 0;
+}
+
+async function askWithFallback(messageToSend, waitEl) {
+  let candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
+  if (!candidates.length) candidates = AI_MODELS;
+  let lastErr = new Error("Các model đều trả về nội dung rỗng.");
+  for (const name of candidates) {
+    waitEl.textContent = "Đang hỏi " + name + "…";
+    try {
+      const text = await streamReply(name, messageToSend, waitEl);
+      if (!text) continue;
+      aiHistory.push(
+        { role: "user", parts: [{ text: messageToSend }] },
+        { role: "model", parts: [{ text }] }
+      );
+      setAiStatus("Đang trả lời bằng " + name);
+      return text;
+    } catch (err) {
+      console.warn("Model lỗi:", name, err);
+      lastErr = err;
+      if (navigator.onLine === false) break;
+      const wait = aiCooldown(String(err?.message || err));
+      if (wait) aiBlockedUntil[name] = Date.now() + wait;
+    }
   }
-  return fullText;
+  throw lastErr;
 }
 
 async function sendAi() {
   const prompt = aiPrompt.value.trim();
   if (!prompt || aiBusy) return;
   if (!window.firebase?.auth?.().currentUser) {
-    addAiMessage("Bạn cần đăng nhập vào FFM trước khi sử dụng trợ lý AI.", "bot");
+    showAiError(addAiMessage("", "bot"), "Bạn chưa đăng nhập", "Đăng nhập vào FFM rồi hỏi lại.");
     return;
   }
-  if (!aiChat) {
-    addAiMessage("Gemini chưa khởi tạo được. Hãy tải lại ứng dụng; nếu vẫn lỗi, kiểm tra cấu hình Firebase AI Logic.", "bot");
+  if (!aiBackend) {
+    showAiError(addAiMessage("", "bot"), "Gemini chưa khởi tạo được", "Tải lại ứng dụng. Nếu vẫn lỗi, kiểm tra cấu hình Firebase AI Logic.");
     return;
   }
   aiBusy = true;
   $ai("aiSend").disabled = true;
-  addAiMessage(prompt, "user");
+  const mine = addAiMessage(prompt, "user");
   aiPrompt.value = "";
   const wait = addAiMessage("Đang kết nối Gemini…", "bot");
 
@@ -944,50 +1054,29 @@ async function sendAi() {
       }
     }
 
-    let replyText = "";
-    try {
-      replyText = await streamReply(messageToSend, wait);
-    } catch (firstErr) {
-      const msg = String(firstErr?.message || firstErr || "");
-      if (/Load failed|Failed to fetch|network|Quá thời gian/i.test(msg)) {
-        wait.textContent = "Kết nối chập chờn, đang thử lại…";
-        replyText = await streamReply(messageToSend, wait);
-      } else {
-        throw firstErr;
-      }
-    }
-    if (!replyText || !replyText.trim()) {
-      // Loại bỏ lượt vừa gửi khỏi lịch sử chat nếu model trả về rỗng để không kẹt lượt sau
-      if (aiChat && typeof aiChat.getHistory === "function") {
-        try {
-          const hist = await aiChat.getHistory();
-          if (Array.isArray(hist) && hist.length >= 2) {
-            // Reset chat và nạp lại chỉ các lượt hợp lệ
-            const validPairs = [];
-            for (let i = 0; i + 1 < hist.length - 2; i += 2) {
-              const u = hist[i], m = hist[i + 1];
-              const mTxt = (m?.parts || []).map(p => p.text || "").join("").trim();
-              if (u?.role === "user" && m?.role === "model" && mTxt) {
-                validPairs.push(u, m);
-              }
-            }
-            aiChat = model.startChat({ history: validPairs });
-          }
-        } catch (e) {}
-      }
-      lastContextHash = "";
-      wait.textContent = "Gemini chưa có nội dung trả lời (thử gửi lại câu hỏi hoặc rút gọn ngữ cảnh).";
-    } else {
-      wait.textContent = replyText.trim();
-    }
+    wait.innerHTML = mdToHtml(await askWithFallback(messageToSend, wait));
   } catch (err) {
     console.error("Gemini request error:", err);
     lastContextHash = "";
     const detail = err?.message || "Lỗi không xác định";
-    const isNet = /Load failed|Failed to fetch|network|Quá thời gian/i.test(detail);
-    wait.textContent = isNet
-      ? "Mạng yếu hoặc Safari chặn kết nối tới máy chủ AI (" + detail + "). Hãy chuyển sang Wi-Fi ổn định, tắt VPN/chặn quảng cáo rồi thử lại."
-      : "Không gửi được câu hỏi. Chi tiết: " + detail;
+    let title = "Chưa gửi được câu hỏi", hint = "Bấm thử lại sau ít phút.";
+    if (/Load failed|Failed to fetch|network|Quá thời gian/i.test(detail)) {
+      title = "Kết nối không ổn định";
+      hint = "Kiểm tra Wi-Fi hoặc 4G, tắt VPN và trình chặn quảng cáo rồi thử lại.";
+    } else if (/429|quota|exhausted|rate.?limit/i.test(detail)) {
+      title = "Đã hết lượt miễn phí";
+      hint = "Chờ vài phút rồi thử lại. Nếu đã hết hạn mức trong ngày, hãy quay lại vào ngày mai.";
+    } else if (/app.?check|401|403|permission/i.test(detail)) {
+      title = "Yêu cầu bị từ chối";
+      hint = "Tải lại ứng dụng. Nếu vẫn lỗi, kiểm tra App Check và Firebase AI Logic.";
+    }
+    showAiError(wait, title, hint, detail, () => {
+      if (aiBusy) return;
+      mine.remove();
+      wait.remove();
+      aiPrompt.value = prompt;
+      sendAi();
+    });
   } finally {
     aiBusy = false;
     $ai("aiSend").disabled = false;
