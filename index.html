@@ -180,7 +180,7 @@ body,.grp .gv,#assetPie b{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI
       <div id="aiMessages" aria-live="polite"><div class="ai-msg bot">Xin chào! Tôi có thể giúp giải đáp câu hỏi về quản lý chi tiêu, lập ngân sách và kiến thức tài chính. Hãy nhập câu hỏi bên dưới.</div></div>
       <textarea id="aiPrompt" rows="3" placeholder="Ví dụ: Hãy gợi ý cách lập ngân sách chi tiêu gia đình…"></textarea>
       <button class="add" id="aiSend" style="margin-top:8px">Gửi câu hỏi</button>
-      <p class="hint">Khi bạn hỏi về tài chính, app sẽ gửi dữ liệu tổng hợp và tối đa 100 giao dịch mới nhất lên Gemini để phân tích. Không gửi mật khẩu hoặc thông tin đăng nhập.</p>
+      <p class="hint">Khi bạn hỏi về tài chính, app sẽ gửi dữ liệu tổng hợp và tối đa 25 giao dịch mới nhất lên Gemini để phân tích. Không gửi mật khẩu hoặc thông tin đăng nhập.</p>
     </div>
   </div>
 
@@ -655,7 +655,7 @@ $("bellList").innerHTML=list.length?list.map(x=>{const f=flow(x),nw=x.id>seen&&x
 o.hidden=false;seen=Date.now();try{localStorage.setItem(KEY,seen)}catch(e){}upd()};
 document.getElementById("bellX").onclick=()=>o.hidden=true;o.onclick=e=>{if(e.target===o)o.hidden=true};
 const r0=render;render=function(){r0.apply(this,arguments);try{upd()}catch(e){}}}
-// Cung cấp dữ liệu tài chính đã đăng nhập cho trợ lý AI khi người dùng hỏi về tài chính.
+// Cung cấp dữ liệu tài chính đã đăng nhập (rút gọn) cho trợ lý AI khi người dùng hỏi về tài chính.
 window.ffmGetAiContext = function(){
   if (!window.ffmSignedIn || !firebase.auth().currentUser) throw new Error("Bạn cần đăng nhập để phân tích dữ liệu tài chính.");
   const rows = Array.isArray(data) ? data : [];
@@ -675,20 +675,52 @@ window.ffmGetAiContext = function(){
   const goldQty = sum(investments.filter(x=>x.cat==="Vàng"),x=>x.chi||0);
   const goldCost = sum(investments.filter(x=>x.cat==="Vàng"),x=>x.amt);
   const stockGroups = {};
-  investments.filter(x=>x.tk).forEach(x=>{const k=x.tk;const o=stockGroups[k]||(stockGroups[k]={quantity:0,cost:0,currentPrice:sp[k]?.p||null});o.quantity+=Number(x.qty)||0;o.cost+=Number(x.amt)||0;});
-  Object.keys(stockGroups).forEach(k=>{stockGroups[k].marketValue=stockGroups[k].currentPrice?stockGroups[k].quantity*stockGroups[k].currentPrice:null;});
+  investments.filter(x=>x.tk).forEach(x=>{const k=x.tk;const o=stockGroups[k]||(stockGroups[k]={q:0,c:0,p:sp[k]?.p||null});o.q+=Number(x.qty)||0;o.c+=Number(x.amt)||0;});
+  Object.keys(stockGroups).forEach(k=>{stockGroups[k].v=stockGroups[k].p?stockGroups[k].q*stockGroups[k].p:null;});
   const cashInvest = sum(investments.filter(x=>["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes(x.cat)),x=>sg(x));
-  const transactions = rows.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(Number(b.id)||0)-(Number(a.id)||0)).slice(0,100).map(x=>({date:x.date,type:x.t,category:x.cat,amount:x.amt,note:x.note||"",person:x.by||"",ticker:x.tk||undefined,quantity:x.qty||undefined,buyPrice:x.px||undefined,goldChi:x.chi||undefined,currency:x.cur||undefined,debtDirection:x.dir||undefined,lender:x.who||undefined,isSale:!!x.sell,saleProceeds:x.got||undefined,withdrawal:!!x.wd,oldTransaction:!!x.past}));
+  const recentTx = rows.slice().sort((a,b)=>String(b.date||"").localeCompare(String(a.date||""))||(Number(b.id)||0)-(Number(a.id)||0)).slice(0,25).map(x=>{
+    const item = {d:x.date,t:x.t,c:x.cat,a:x.amt};
+    if(x.note) item.n=x.note;
+    if(x.by) item.by=x.by;
+    if(x.tk) item.tk=x.tk;
+    if(x.qty) item.q=x.qty;
+    if(x.chi) item.chi=x.chi;
+    if(x.cur) item.cur=x.cur;
+    if(x.dir) item.dir=x.dir;
+    if(x.who) item.who=x.who;
+    if(x.sell) item.sell=x.got;
+    return item;
+  });
   return JSON.stringify({
-    note:"Dữ liệu do ứng dụng Sổ thu chi tổng hợp từ Firestore sau khi người dùng đăng nhập. Tiền tệ VND. Dữ liệu giao dịch chi tiết bên dưới gồm tối đa 100 giao dịch mới nhất; các tổng hợp theo nhóm được tính trên toàn bộ dữ liệu hiện có.",
-    updatedAt:new Date().toISOString(),
-    overview:{transactionCount:rows.length,incomeTotal:sum(income,x=>x.amt),expenseRecordedTotal:sum(expenses,x=>x.amt),netIncomeMinusExpense:sum(income,x=>x.amt)-sum(expenses,x=>x.amt),cashBalanceEstimate:current.end,cashBalanceIsActual:!!current.endSet,investmentCashBalance:cashInvest,debtOutstanding:owed,assetValueApprox:current.end+sum(investments,x=>x.cat==="Vàng"?(x.chi?x.chi*gold.p:x.amt):x.tk&&sp[x.tk]?(x.qty||0)*sp[x.tk].p:x.cur&&sp[x.cur]?(x.qty||0)*sp[x.cur].p:sg(x))-sum(investments,x=>x.fromAcc?x.amt:0)+fxTotal()},
-    thisMonth:{month,income:sum(monthRows.filter(x=>x.t==="in"),x=>x.amt),recordedExpenses:sum(monthRows.filter(x=>x.t==="out"),x=>x.amt),borrowed:sum(monthRows.filter(x=>x.t==="debt"&&x.dir!=="repay"),x=>x.amt),repaid:sum(monthRows.filter(x=>x.t==="debt"&&x.dir==="repay"),x=>x.amt),cashExpected:current.expected,cashBalance:current.end},
-    incomeByCategory:group(income,x=>x.cat,x=>x.amt),expensesByCategory:group(expenses,x=>x.cat,x=>x.amt),
-    debtsByCategory:group(debts,x=>x.cat,x=>x.dir==="repay"?-x.amt:x.amt),
-    investmentPositions:{gold:{quantityChi:goldQty,recordedCost:goldCost,currentPricePerChi:gold.p,currentValue:goldQty*gold.p},stocks:stockGroups,otherInvestmentByCategory:group(investments.filter(x=>!x.tk&&x.cat!=="Vàng"),x=>x.cat,x=>sg(x))},
-    exchangeRates:Object.fromEntries(Object.entries(sp).map(([k,v])=>[k,{price:v.p,date:v.d}])),
-    transactions
+    currency:"VND",
+    overview:{
+      txCount:rows.length,
+      incomeTotal:sum(income,x=>x.amt),
+      expenseTotal:sum(expenses,x=>x.amt),
+      cashBalance:current.end,
+      cashActual:!!current.endSet,
+      investCash:cashInvest,
+      debtOwed:owed,
+      totalAssets:current.end+sum(investments,x=>x.cat==="Vàng"?(x.chi?x.chi*gold.p:x.amt):x.tk&&sp[x.tk]?(x.qty||0)*sp[x.tk].p:x.cur&&sp[x.cur]?(x.qty||0)*sp[x.cur].p:sg(x))-sum(investments,x=>x.fromAcc?x.amt:0)+fxTotal()
+    },
+    thisMonth:{
+      month,
+      income:sum(monthRows.filter(x=>x.t==="in"),x=>x.amt),
+      expense:sum(monthRows.filter(x=>x.t==="out"),x=>x.amt),
+      borrowed:sum(monthRows.filter(x=>x.t==="debt"&&x.dir!=="repay"),x=>x.amt),
+      repaid:sum(monthRows.filter(x=>x.t==="debt"&&x.dir==="repay"),x=>x.amt),
+      cashExpected:current.expected,
+      cashBalance:current.end
+    },
+    incomeByCat:group(income,x=>x.cat,x=>x.amt),
+    expenseByCat:group(expenses,x=>x.cat,x=>x.amt),
+    debtByCat:group(debts,x=>x.cat,x=>x.dir==="repay"?-x.amt:x.amt),
+    investments:{
+      gold:{chi:goldQty,cost:goldCost,price:gold.p,val:goldQty*gold.p},
+      stocks:stockGroups,
+      other:group(investments.filter(x=>!x.tk&&x.cat!=="Vàng"),x=>x.cat,x=>sg(x))
+    },
+    recentTx
   });
 };
 
@@ -712,7 +744,16 @@ $("tabBar").addEventListener("click",()=>setDm(false));
 $("assetPie").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches("[data-go]")){e.preventDefault();e.target.click()}});
 $("assetPie").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(!b||e.target.closest("[data-cash]"))return;if(editId)$("cancelBtn").onclick();type=b.dataset.go;formOpen=false;setDm(true);setHist(false);fillCats();showPg("pgTx",1)});
 $("backHome").onclick=()=>showPg("pgHome",-1);
-$("date").value=today();applyTheme();fillCats();load();render();updSync();startDb();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+const renderSync = render;
+let renderRaf = 0;
+render = function(){
+  if (renderRaf) return;
+  renderRaf = requestAnimationFrame(() => {
+    renderRaf = 0;
+    renderSync();
+  });
+};
+$("date").value=today();applyTheme();fillCats();load();renderSync();updSync();startDb();if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 
 ;(function(){try{
   const b=document.body;let on=false;
@@ -772,7 +813,8 @@ import { getAI, getGenerativeModel, GoogleAIBackend } from "https://www.gstatic.
 
 const $ai = id => document.getElementById(id);
 const aiOv = $ai("aiOv"), aiMessages = $ai("aiMessages"), aiPrompt = $ai("aiPrompt");
-let aiChat = null, aiBusy = false;
+let aiChat = null, aiBusy = false, lastContextHash = "";
+
 function addAiMessage(text, who) {
   const el = document.createElement("div");
   el.className = "ai-msg " + (who === "user" ? "user" : "bot");
@@ -782,9 +824,8 @@ function addAiMessage(text, who) {
   return el;
 }
 function setAiStatus(text) { $ai("aiStatus").textContent = text; }
+
 try {
-  // Tạo Firebase app riêng cho Gemini bằng Modular SDK.
-  // Giữ nguyên Firebase Compat mặc định đang dùng cho đăng nhập và Firestore.
   const app = initializeApp({
     apiKey: "AIzaSyBP5C4sY4dExpiUjVPdVHYIEO2eUW90Yfc",
     authDomain: "family-financial-managem-16d84.firebaseapp.com",
@@ -795,7 +836,6 @@ try {
     measurementId: "G-M4YYLJ143W"
   }, "geminiAI");
 
-  // Khởi tạo App Check cho chính Firebase app mà Gemini sử dụng.
   initializeAppCheck(app, {
     provider: new ReCaptchaEnterpriseProvider("6LdfeEYuAAAAAJM_uS7_mj8hWHRiScHZBdWPab1w"),
     isTokenAutoRefreshEnabled: true
@@ -806,11 +846,11 @@ try {
     model: "gemini-4-hydrogen",
     generationConfig: {
       thinkingConfig: {
-        thinkingLevel: "LOW"
+        thinkingBudget: 0
       },
-      maxOutputTokens: 512
+      maxOutputTokens: 384
     },
-    systemInstruction: "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời rõ ràng, dễ hiểu, ưu tiên hướng dẫn thực tế. Không tự nhận là chuyên gia tư vấn đầu tư và không khẳng định dữ liệu thị trường nếu không có nguồn cập nhật. Không yêu cầu người dùng gửi mật khẩu, mã OTP hoặc thông tin đăng nhập."
+    systemInstruction: "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời ngắn gọn, rõ ràng, đi thẳng vào trọng tâm bằng gạch đầu dòng khi cần. Không tự nhận là chuyên gia tư vấn đầu tư. Không yêu cầu mật khẩu hay mã OTP."
   });
   aiChat = model.startChat({ history: [] });
   setAiStatus("Gemini đã sẵn sàng. Bạn có thể đặt câu hỏi.");
@@ -822,6 +862,35 @@ try {
 $ai("aiOpen").addEventListener("click", () => { aiOv.hidden = false; aiPrompt.focus(); });
 $ai("aiClose").addEventListener("click", () => { aiOv.hidden = true; });
 aiOv.addEventListener("click", e => { if (e.target === aiOv) aiOv.hidden = true; });
+
+function withTimeout(promise, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("Quá thời gian phản hồi (" + Math.round(ms / 1000) + "s). Mạng yếu hoặc kết nối bị ngắt.")), ms);
+    promise.then(
+      val => { clearTimeout(timer); resolve(val); },
+      err => { clearTimeout(timer); reject(err); }
+    );
+  });
+}
+
+async function streamReply(messageToSend, waitEl) {
+  const streamRes = await withTimeout(aiChat.sendMessageStream(messageToSend), 25000);
+  let fullText = "";
+  for await (const chunk of streamRes.stream) {
+    const part = chunk.text();
+    if (part) {
+      fullText += part;
+      waitEl.textContent = fullText;
+      aiMessages.scrollTop = aiMessages.scrollHeight;
+    }
+  }
+  if (!fullText) {
+    const finalRes = await streamRes.response;
+    fullText = finalRes.text() || "";
+  }
+  return fullText;
+}
+
 async function sendAi() {
   const prompt = aiPrompt.value.trim();
   if (!prompt || aiBusy) return;
@@ -837,29 +906,52 @@ async function sendAi() {
   $ai("aiSend").disabled = true;
   addAiMessage(prompt, "user");
   aiPrompt.value = "";
-  const wait = addAiMessage("Gemini đang trả lời…", "bot");
+  const wait = addAiMessage("Đang kết nối Gemini…", "bot");
+
   try {
-    const asksFinance = /tài chính|thu chi|chi tiêu|thu nhập|ngân sách|nợ|đầu tư|tài sản|giao dịch|tiết kiệm|dòng tiền|vàng|cổ phiếu|chứng khoán|phân tích/i.test(prompt);
+    const asksFinance = /tài chính|thu chi|chi tiêu|thu nhập|ngân sách|nợ|đầu tư|tài sản|giao dịch|tiết kiệm|dòng tiền|vàng|cổ phiếu|chứng khoán|phân tích|kiểm tra/i.test(prompt);
     let messageToSend = prompt;
     if (asksFinance) {
-      try {
-        const financialContext = window.ffmGetAiContext();
-        messageToSend = "DỮ LIỆU TÀI CHÍNH TỪ ỨNG DỤNG (hãy dùng số liệu này để trả lời; không nói rằng bạn không có quyền truy cập dữ liệu):\n" + financialContext + "\n\nYÊU CẦU CỦA NGƯỜI DÙNG: " + prompt;
-      } catch (contextError) {
-        throw new Error("Không đọc được dữ liệu tài chính trong app: " + (contextError?.message || contextError));
+      const financialContext = window.ffmGetAiContext();
+      if (financialContext !== lastContextHash) {
+        lastContextHash = financialContext;
+        messageToSend = "DỮ LIỆU TÀI CHÍNH HIỆN TẠI (VND):
+" + financialContext + "
+
+CÂU HỎI: " + prompt;
+      } else {
+        messageToSend = "(Dùng lại dữ liệu tài chính đã gửi ở lượt trước)
+CÂU HỎI: " + prompt;
       }
     }
-    const result = await aiChat.sendMessage(messageToSend);
-    wait.textContent = result.response.text() || "Gemini chưa có nội dung trả lời.";
+
+    let replyText = "";
+    try {
+      replyText = await streamReply(messageToSend, wait);
+    } catch (firstErr) {
+      const msg = String(firstErr?.message || firstErr || "");
+      if (/Load failed|Failed to fetch|network|Quá thời gian/i.test(msg)) {
+        wait.textContent = "Kết nối chập chờn, đang thử lại…";
+        replyText = await streamReply(messageToSend, wait);
+      } else {
+        throw firstErr;
+      }
+    }
+    wait.textContent = replyText || "Gemini chưa có nội dung trả lời.";
   } catch (err) {
     console.error("Gemini request error:", err);
-    wait.textContent = "Không gửi được câu hỏi. Hãy kiểm tra mạng, App Check và trạng thái Firebase AI Logic. Chi tiết: " + (err?.message || "Lỗi không xác định");
+    const detail = err?.message || "Lỗi không xác định";
+    const isNet = /Load failed|Failed to fetch|network|Quá thời gian/i.test(detail);
+    wait.textContent = isNet
+      ? "Mạng yếu hoặc Safari chặn kết nối tới máy chủ AI (" + detail + "). Hãy chuyển sang Wi-Fi ổn định, tắt VPN/chặn quảng cáo rồi thử lại."
+      : "Không gửi được câu hỏi. Chi tiết: " + detail;
   } finally {
     aiBusy = false;
     $ai("aiSend").disabled = false;
     aiMessages.scrollTop = aiMessages.scrollHeight;
   }
 }
+
 $ai("aiSend").addEventListener("click", sendAi);
 aiPrompt.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendAi(); }
