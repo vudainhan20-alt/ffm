@@ -700,6 +700,34 @@ $("date").value=today();applyTheme();fillCats();load();render();updSync();startD
   });
 }catch(e){}})();
 </script>
+<script>
+/* Compatibility for browsers that do not yet support AbortSignal.any(). */
+(function () {
+  if (typeof AbortSignal === "undefined" || typeof AbortSignal.any === "function") return;
+  AbortSignal.any = function (signals) {
+    const controller = new AbortController();
+    const list = Array.from(signals || []);
+    const abortFrom = (signal) => {
+      if (!controller.signal.aborted) {
+        try { controller.abort(signal.reason); }
+        catch (_) { controller.abort(); }
+      }
+    };
+    for (const signal of list) {
+      if (!signal) continue;
+      if (signal.aborted) {
+        abortFrom(signal);
+        break;
+      }
+      signal.addEventListener("abort", function () {
+        abortFrom(signal);
+      }, { once: true });
+    }
+    return controller.signal;
+  };
+})();
+</script>
+
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js";
 import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check.js";
