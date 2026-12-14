@@ -767,6 +767,12 @@ try {
   const ai = getAI(app, { backend: new GoogleAIBackend() });
   const model = getGenerativeModel(ai, {
     model: "gemini-4-hydrogen",
+    generationConfig: {
+      thinkingConfig: {
+        thinkingLevel: "LOW"
+      },
+      maxOutputTokens: 512
+    },
     systemInstruction: "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời rõ ràng, dễ hiểu, ưu tiên hướng dẫn thực tế. Không tự nhận là chuyên gia tư vấn đầu tư và không khẳng định dữ liệu thị trường nếu không có nguồn cập nhật. Không yêu cầu người dùng gửi mật khẩu, mã OTP hoặc thông tin đăng nhập."
   });
   aiChat = model.startChat({ history: [] });
