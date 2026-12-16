@@ -649,10 +649,8 @@ function renderStock(){
     </div>`;
   }).join("");
 
-  const tp=tv-tc;
   $("stock").innerHTML=accHtml(sv,ks.reduce((s,k)=>s+g[k].c,0))
-    +rows
-    +(tc?`<div class="cat top" style="margin:6px 0 0;padding-top:10px;border-top:1px solid var(--line)"><b>Tổng lãi/lỗ cổ phiếu</b><b class="${tp<0?"out":"in"}">${tp<0?"−":"+"}${fmt(Math.abs(tp))}</b></div>`:"");
+    +rows;
 }
 function updWho(){
   const q=$("who").value.trim().toLowerCase();
@@ -990,11 +988,7 @@ o.hidden=true;save();render();toast("Đã bán, thu "+fmt(got))}}
     </div>
     <div id="dvCashBox">
       <input id="dvAmt" inputmode="numeric" placeholder="Số tiền cổ tức thực nhận (₫)" autocomplete="off">
-      <p class="hint" style="margin:0 0 8px">Tự động cộng vào <b>Tiền mặt TK chứng khoán</b> (không trừ quỹ tiền mặt).</p>
-      <label style="display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:.86rem">
-        <input type="checkbox" id="dvCutCost" style="width:20px;height:20px;margin:0">
-        <span>Trừ vào vốn cổ phiếu này (giảm giá TB trực tiếp)</span>
-      </label>
+      <p class="hint" style="margin:0 0 10px">Tự động cộng vào <b>Tiền mặt TK chứng khoán</b> (không trừ quỹ tiền mặt).</p>
     </div>
     <div id="dvStockBox" hidden>
       <input id="dvQty" inputmode="numeric" placeholder="Số cổ phiếu nhận thêm" autocomplete="off">
@@ -1035,7 +1029,6 @@ o.hidden=true;save();render();toast("Đã bán, thu "+fmt(got))}}
     updDvMode();
     $("dvTitle").textContent="Nhận cổ tức · "+dvTk;
     $("dvAmt").value=$("dvQty").value="";
-    $("dvCutCost").checked=false;
     $("dvNote").value="Cổ tức "+dvTk;
     $("dvDate").value=today();
     dvOv.hidden=false;
@@ -1051,9 +1044,7 @@ o.hidden=true;save();render();toast("Đã bán, thu "+fmt(got))}}
       const amt=num($("dvAmt").value);
       if(!amt){$("dvErr").textContent="Nhập số tiền cổ tức thực nhận.";$("dvErr").style.display="block";$("dvAmt").focus();return}
       data.push({id,t:"inv",cat:"Tiền mặt TK chứng khoán",amt,past:true,divTk:dvTk,date:d,note,by});
-      if($("dvCutCost").checked){
-        data.push({id:id+1,t:"inv",cat:"Chứng khoán",tk:dvTk,qty:0,px:0,amt:-amt,past:true,pair:id,date:d,note:note+" (giảm vốn)",by});
-      }
+
     }else{
       const qty=num($("dvQty").value);
       if(!qty){$("dvErr").textContent="Nhập số cổ phiếu nhận thêm.";$("dvErr").style.display="block";$("dvQty").focus();return}
