@@ -304,6 +304,8 @@ body.apx-gold #gpView{display:block}
       <label id="fundLb" class="sub" for="fundIn" style="display:block;margin:0 0 6px;font-size:.85rem;font-weight:600;color:var(--ink)"></label>
       <div style="display:flex;gap:10px;margin-bottom:8px"><div style="flex:1;min-width:0"><label class="sub" for="fundInC" style="display:block;margin:0 0 4px;font-size:.8rem">Chồng</label><input id="fundInC" data-w="c" inputmode="numeric" autocomplete="off" style="margin:0"></div><div style="flex:1;min-width:0"><label class="sub" for="fundInV" style="display:block;margin:0 0 4px;font-size:.8rem">Vợ</label><input id="fundInV" data-w="v" inputmode="numeric" autocomplete="off" style="margin:0"></div></div>
       <p id="fundBy" class="sub" style="margin:0 0 8px;font-size:.75rem"></p>
+      <button type="button" class="add" id="fundSaveBtn">Save</button>
+      <p id="fundSaveMsg" class="sub" style="margin:8px 0 0;font-size:.82rem;color:var(--in);display:none"></p>
     </div>
     <div class="row" style="display:none"><div>Chi tiêu tháng<b class="out" id="sumOut">0 ₫</b></div></div>
     <div class="row" style="display:none">
@@ -814,13 +816,38 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoPrices
 $("assetPie").onclick=e=>{if(e.target.closest("[data-add]")){if(editId)$("cancelBtn").onclick();formOpen=true;setDm(false);setHist(false);fillCats();showPg("pgTx",1);return}if(e.target.closest("[data-debt]")){debtOpen=!debtOpen;render();return}if(e.target.closest("[data-cash]")){showPg("pgCash",1);render()}};
 {const fb=$("fundBox");$("fundSlot").appendChild(fb);fb.hidden=false;fb.style.cssText="margin:0";$("fundCalc").hidden=false}
 $("backHome2").onclick=()=>showPg("pgHome",-1);
-["c","v"].forEach(w=>{const fi=$(w==="c"?"fundInC":"fundInV");let seen=0;const k0=()=>mkey(view.getFullYear(),view.getMonth()+1);
-fi.oninput=e=>fmtIn(e.target);
-fi.onfocus=()=>{seen=((((snap[k0()]||{}).P||{})[w])||{}).at||0};
-fi.onchange=e=>{const k=k0(),cur=(((snap[k]||{}).P||{})[w])||{},v=e.target.value.trim();
-  if((cur.at||0)!==seen&&cur.end!==undefined&&cur.end!==num(v)){const t=new Date(cur.at);const hh=t.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})+" "+t.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"});
-    if(!confirm((cur.by||"Người còn lại")+" vừa cập nhật số dư của "+PK[w]+": "+fmt(cur.end)+" lúc "+hh+". Ghi đè bằng số của bạn?")){e.target.value=cur.end.toLocaleString("vi-VN");return}}
-  setP(k,w,"end",v===""?null:num(v))}});
+{const k0=()=>mkey(view.getFullYear(),view.getMonth()+1),seen={c:0,v:0};
+["c","v"].forEach(w=>{const fi=$(w==="c"?"fundInC":"fundInV");
+  fi.oninput=e=>{fmtIn(e.target);$("fundSaveMsg").style.display="none"};
+  fi.onfocus=()=>{seen[w]=((((snap[k0()]||{}).P||{})[w])||{}).at||0};
+  fi.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();$("fundSaveBtn").click()}});
+});
+$("fundSaveBtn").onclick=()=>{
+  const k=k0(),msg=$("fundSaveMsg");
+  let savedCount=0;
+  for(const w of ["c","v"]){
+    const fi=$(w==="c"?"fundInC":"fundInV");
+    const cur=(((snap[k]||{}).P||{})[w])||{},v=fi.value.trim();
+    const nextVal=v===""?null:num(v);
+    if((cur.at||0)!==seen[w]&&cur.end!==undefined&&cur.end!==nextVal){
+      const t=new Date(cur.at);
+      const hh=t.toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"})+" "+t.toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit"});
+      if(!confirm((cur.by||"Người còn lại")+" vừa cập nhật số dư của "+PK[w]+": "+fmt(cur.end)+" lúc "+hh+". Ghi đè bằng số của bạn?")){
+        fi.value=cur.end.toLocaleString("vi-VN");
+        continue;
+      }
+    }
+    setP(k,w,"end",nextVal);
+    seen[w]=((((snap[k]||{}).P||{})[w])||{}).at||0;
+    savedCount++;
+  }
+  if(savedCount){
+    msg.textContent="Đã lưu số dư tiền mặt.";
+    msg.style.display="block";
+    clearTimeout(msg._t);
+    msg._t=setTimeout(()=>{msg.style.display="none"},3000);
+  }
+}}
 let rstArm=false;
 $("resetBtn").onclick=()=>{const b=$("resetBtn");if(!rstArm){rstArm=true;b.textContent="Bấm lần nữa để xóa hết";setTimeout(()=>{rstArm=false;b.textContent="Xóa toàn bộ số liệu đã nhập"},4000);return}rstArm=false;b.textContent="Xóa toàn bộ số liệu đã nhập";data=[];snap={};tyle={};save();saveSnap();try{localStorage.removeItem("tyle")}catch(err){}stopEdit();detailKey=null;render();scrollTo({top:0,behavior:"smooth"})};
 [$("goldCard"),$("stockCard")].forEach(c=>{c.style.margin="12px 0 0";$("invBody").appendChild(c)});
