@@ -682,10 +682,78 @@ function renderGold(){
   if(document.activeElement!==$("gp"))$("gp").value=gold.p.toLocaleString("vi-VN");$("gpView").textContent=gold.p.toLocaleString("vi-VN")+" ₫/chỉ";
   $("gpNote").textContent="Cập nhật ngày: "+(/\d/.test(gold.d||"")?gold.d:"chưa rõ, hãy nhập lại giá")+".";
   const g=data.filter(x=>x.t==="inv"&&x.cat==="Vàng");
-  if(!g.length){$("gold").innerHTML='<p class="empty">Chưa có vàng. Chọn Đầu tư, nhóm Vàng, rồi nhập số chỉ và số tiền đã mua.</p>';return}
+  if(!g.length){$("gold").innerHTML=plSum(0,0)+'<p class="empty">Chưa có vàng. Chọn Đầu tư, nhóm Vàng, rồi nhập số chỉ và số tiền đã mua.</p>';return}
   const chi=g.reduce((s,x)=>s+(x.chi||0),0),cost=g.reduce((s,x)=>s+x.amt,0);
-  const val=g.reduce((s,x)=>s+(x.chi?x.chi*gold.p:x.amt),0),pl=val-cost,pc=cost?(pl/cost*100).toFixed(1):"0";
-  $("gold").innerHTML=`<div class="row" style="margin-bottom:10px"><div>Số vàng đang giữ<b>${chi.toLocaleString("vi-VN")} chỉ</b></div></div>`+plSum(cost,val)+(chi>0?'<button type="button" class="chip" data-sell="">Bán vàng</button>':"");
+  const val=g.reduce((s,x)=>s+(x.chi?x.chi*gold.p:x.amt),0),pl=val-cost;
+  const avg=chi?cost/chi:0,pcn=cost?pl/cost*100:0;
+  const cls=pl<0?"out":"in",sn=pl<0?"−":"+";
+  const txAll=g.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  const lots=`<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-family:var(--font);font-size:.82rem;color:var(--muted)">
+    <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:500">
+      <span>Lịch sử giao dịch (${txAll.length})</span>
+      <span>▾</span>
+    </summary>
+    <div style="padding-top:6px">
+      ${txAll.map(x=>{
+        if(x.sell){
+          const sPl=x.got+x.amt;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)">
+            <div><div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · Bán ${Math.abs(x.chi||0).toLocaleString("vi-VN")} chỉ</div><div style="font-size:.76rem">Thu ${fmt(x.got)} · Lãi/lỗ <b class="${sPl<0?"out":"in"}">${sPl<0?"−":"+"}${fmt(Math.abs(sPl))}</b></div></div>
+            <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
+          </div>`;
+        }
+        const q=x.chi||0,lp=q?q*gold.p-x.amt:null;
+        return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)">
+          <div style="min-width:0">
+            <div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · ${q?q.toLocaleString("vi-VN"):"0"} chỉ${x.px?" @ "+fmt(x.px):""}</div>
+            ${x.note?`<div style="font-size:.76rem">${esc(x.note)}</div>`:""}
+          </div>
+          <div style="text-align:right;white-space:nowrap">
+            ${lp===null?'<span style="font-size:.78rem">—</span>':`<b class="${lp<0?"out":"in"}">${lp<0?"−":"+"}${fmt(Math.abs(lp))}</b>`}
+          </div>
+          <span style="white-space:nowrap">
+            <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-edit="${x.id}" aria-label="Sửa">✎</button>
+            <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
+          </span>
+        </div>`;
+      }).join("")}
+    </div>
+  </details>`;
+  $("gold").innerHTML=plSum(cost,val)+`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--surface)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px">
+      <div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <b style="font-size:1.2rem;letter-spacing:-.02em">VÀNG</b>
+          <span style="font-size:.85rem;color:var(--muted);font-weight:600">${chi.toLocaleString("vi-VN")} chỉ</span>
+        </div>
+        <div class="sub" style="margin:2px 0 0;font-size:.75rem">${/\d/.test(gold.d||"")?esc(gold.d):"Giá hiện tại"}</div>
+      </div>
+      <div style="text-align:right">
+        <b class="${cls}" style="font-size:1.05rem;display:block">${sn}${fmt(Math.abs(pl))}</b>
+        <span class="${cls}" style="font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,${pl<0?"var(--out)":"var(--in)"} 12%,transparent)">${pl<0?"▼":"▲"} ${cost>0?Math.abs(pcn).toFixed(1)+"%":"—"}</span>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
+      <div>
+        <span style="color:var(--muted);display:block;margin-bottom:2px">Giá thu mua / chỉ</span>
+        <b style="font-size:1rem;display:block;line-height:32px">${fmt(gold.p)}</b>
+      </div>
+      <div style="text-align:right">
+        <span style="color:var(--muted);display:block;margin-bottom:2px">Giá trị hiện tại</span>
+        <b style="font-size:1rem;display:block;line-height:32px">${fmt(val)}</b>
+      </div>
+      <div>
+        <span style="color:var(--muted);display:block">Giá TB (vốn/chỉ)</span>
+        <b style="font-size:.92rem">${chi?fmt(avg):"—"}</b>
+      </div>
+      <div style="text-align:right">
+        <span style="color:var(--muted);display:block">Vốn đã bỏ ra</span>
+        <b style="font-size:.92rem">${fmt(cost)}</b>
+      </div>
+    </div>
+    ${chi>0?'<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button type="button" class="chip" data-sell="">Bán</button></div>':""}
+    ${lots}
+  </div>`;
 }
 function render(){
   stMemo={};
@@ -729,7 +797,7 @@ function render(){
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   
   setHist(hist);
-  renderGold();renderGoldLots();renderStock();renderFx();renderCash();updWho();const hold={};data.filter(x=>x.t==="inv").forEach(x=>{hold[x.cat]=(hold[x.cat]||0)+sg(x);if(x.fromAcc)hold["Tiền mặt TK chứng khoán"]=(hold["Tiền mặt TK chứng khoán"]||0)-x.amt});
+  renderGold();renderStock();renderFx();renderCash();updWho();const hold={};data.filter(x=>x.t==="inv").forEach(x=>{hold[x.cat]=(hold[x.cat]||0)+sg(x);if(x.fromAcc)hold["Tiền mặt TK chứng khoán"]=(hold["Tiền mặt TK chứng khoán"]||0)-x.amt});
   const tot=Object.values(hold).reduce((a,b)=>a+b,0);
   {const p0=invVal-tot,c0=p0<0?"out":"in";$("invSum").innerHTML=`<span style="display:block">Đã đầu tư: <span style="color:var(--ink)">${fmt(tot)}</span></span><span style="display:block">Giá trị các mục: <span style="color:var(--ink)">${fmt(invVal)}</span></span><span style="display:block">${p0<0?"Lỗ":"Lãi"}: <span class="${c0}" style="font-weight:600">${p0<0?"−":"+"}${fmt(Math.abs(p0))}${tot>0?" ("+Math.abs(p0/tot*100).toFixed(1)+"%)":""}</span></span>`}
   $("hold").innerHTML=tot?Object.entries(hold).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="cat"><div class="top"><span>${esc(c)}</span><span>${fmt(v)} (${Math.round(v/tot*100)}%)</span></div><div class="track"><div class="fill" style="width:${v/tot*100}%;background:#a87414"></div></div></div>`).join("")+`<div class="cat top" style="margin:4px 0 0"><b>Tổng đã đầu tư</b><b class="inv">${fmt(tot)}</b></div>`:'<p class="empty">Chưa có khoản đầu tư. Chọn Đầu tư ở phần thêm giao dịch.</p>';
@@ -779,10 +847,53 @@ function renderCash(){
   if(!$("cashCard")||(invSel!=="Gửi tiết kiệm"&&invSel!=="Tiền mặt TK chứng khoán"))return;
   const cat=invSel,bal=cashBal(cat);
   $("cashTitle").textContent=cat==="Gửi tiết kiệm"?"Gửi tiết kiệm":"Tiền mặt trong TK chứng khoán";
+  const lsAll=data.filter(x=>x.t==="inv"&&x.cat===cat);
+  const depTot=lsAll.filter(x=>!x.wd).reduce((s,x)=>s+x.amt,0);
+  const wdTot=lsAll.filter(x=>x.wd).reduce((s,x)=>s+x.amt,0);
   const used=cat==="Tiền mặt TK chứng khoán"?data.filter(x=>x.fromAcc).reduce((s,x)=>s+x.amt,0):0;
-  $("cashInfo").innerHTML=`<div class="row" style="margin-bottom:10px"><div>Đang có<b class="inv">${fmt(bal)}</b></div>${used?`<div>Đã dùng mua cổ phiếu<b>${fmt(used)}</b></div>`:""}</div>`;
-  const ls=data.filter(x=>x.t==="inv"&&x.cat===cat).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  $("cashList").innerHTML=ls.length?ls.map(x=>`<div class="item" style="padding:8px 0"><div class="m"><b>${x.wd?"Rút về tiền mặt":"Gửi vào"}</b><span>${x.date.split("-").reverse().join("/")}</span></div><div class="amt ${x.wd?"in":"inv"}">${x.wd?"− ":"+ "}${fmt(x.amt)}</div><button class="del" data-edit="${x.id}" aria-label="Sửa">✎</button><button class="del" data-id="${x.id}" aria-label="Xóa">×</button></div>`).join(""):'<p class="empty">Chưa có giao dịch.</p>';
+  $("cashInfo").innerHTML=plSum(bal,bal)+`<div style="border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--surface)">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px">
+      <div>
+        <div style="display:flex;align-items:baseline;gap:8px">
+          <b style="font-size:1.15rem;letter-spacing:-.02em">${esc(cat==="Gửi tiết kiệm"?"GỬI TIẾT KIỆM":"TIỀN MẶT TK CK")}</b>
+        </div>
+        <div class="sub" style="margin:2px 0 0;font-size:.75rem">Số dư khả dụng hiện tại</div>
+      </div>
+      <div style="text-align:right">
+        <b class="inv" style="font-size:1.05rem;display:block">${fmt(bal)}</b>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);font-size:.82rem">
+      <div>
+        <span style="color:var(--muted);display:block">Đã gửi vào</span>
+        <b style="font-size:.95rem">${fmt(depTot)}</b>
+      </div>
+      <div style="text-align:right">
+        <span style="color:var(--muted);display:block">${used?"Đã dùng mua CP":"Đã rút về"}</span>
+        <b style="font-size:.95rem">${fmt(used||wdTot)}</b>
+      </div>
+    </div>
+  </div>`;
+  const ls=lsAll.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $("cashList").innerHTML=ls.length?`<details style="margin-top:4px;border-top:1px solid var(--line);padding-top:8px;font-family:var(--font);font-size:.82rem;color:var(--muted)">
+    <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:500">
+      <span>Lịch sử giao dịch (${ls.length})</span>
+      <span>▾</span>
+    </summary>
+    <div style="padding-top:6px">
+      ${ls.map(x=>`<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)">
+        <div style="min-width:0">
+          <div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · ${x.wd?"Rút về tiền mặt":"Gửi vào"}</div>
+          ${x.note?`<div style="font-size:.76rem">${esc(x.note)}</div>`:""}
+        </div>
+        <div class="amt ${x.wd?"in":"inv"}" style="white-space:nowrap">${x.wd?"− ":"+ "}${fmt(x.amt)}</div>
+        <span style="white-space:nowrap">
+          <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-edit="${x.id}" aria-label="Sửa">✎</button>
+          <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
+        </span>
+      </div>`).join("")}
+    </div>
+  </details>`:'<p class="empty">Chưa có giao dịch.</p>';
 }
 function doWithdraw(){
   const cat=invSel;if(cat!=="Gửi tiết kiệm"&&cat!=="Tiền mặt TK chứng khoán")return;
@@ -830,13 +941,9 @@ try{const t=JSON.parse(localStorage.getItem("tyle")||"null");if(t)tyle=t}catch(e
 try{const q=JSON.parse(localStorage.getItem("quycuoi")||"null");if(q)snap=q}catch(e){}
 $("chi").oninput=()=>autoAmt();
 const dv=document.createElement("div");dv.id="detail";$("balance").parentElement.appendChild(dv);
-const gl=document.createElement("div");gl.id="goldLots";$("gold").after(gl);
-$("goldLots").onchange=e=>{const i=e.target;const id=i.dataset.gchi||i.dataset.gamt;if(!id)return;const x=data.find(y=>String(y.id)===id);if(!x)return;if(i.dataset.gchi){const c=parseFloat(i.value.replace(",","."));if(c>0){x.chi=c;if(x.px)x.amt=Math.round(c*x.px)}}else{const v=Number(i.value.replace(/\D/g,""));if(v)x.amt=v}save();render()};
-$("goldLots").onclick=lotClick;
 $("detail").onclick=lotClick;
 $("detail").oninput=e=>{if(e.target.dataset.amt||e.target.dataset.snap||e.target.dataset.snapp)fmtIn(e.target)};
 $("px").before($("chi"));
-$("goldLots").oninput=e=>{if(e.target.dataset.gamt)fmtIn(e.target)};
 const KEYS={sumInv:"inv",sumBor:"borrow",sumRep:"repay"};
 Object.entries(KEYS).forEach(([id,k])=>{const p=$(id).parentElement;p.style.cursor="pointer";p.onclick=()=>{detailKey=detailKey===k?null:k;render()}});
 $("detail").onchange=e=>{const i=e.target;if(i.dataset.snapp){const [w,f]=i.dataset.snapp.split(":");setP(mkey(view.getFullYear(),view.getMonth()+1),w,f,i.value.trim()===""?null:num(i.value));return}if(i.dataset.snap){const k=mkey(view.getFullYear(),view.getMonth()+1),sn=snap[k]||(snap[k]={});const ie=i.dataset.snap==="end";if(i.value.trim()===""){delete sn[i.dataset.snap];if(ie){delete sn.at;delete sn.d;delete sn.by}}else{sn[i.dataset.snap]=num(i.value);if(ie){sn.at=Date.now();sn.d=today();if(ME)sn.by=ME;else delete sn.by}}if(!Object.keys(sn).length)delete snap[k];saveSnap();render();return}if(!i.dataset.amt)return;const x=data.find(y=>String(y.id)===i.dataset.amt);if(!x)return;const v=Number(i.value.replace(/\D/g,""));if(v)x.amt=v;save();render()};
@@ -845,11 +952,13 @@ $("qty").oninput=()=>{fmtIn($("qty"));autoAmt()};
 $("px").oninput=()=>{fmtIn($("px"));autoAmt()};
 $("tk").oninput=()=>{$("tk").value=$("tk").value.toUpperCase();updTk()};
 $("tkChips").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;$("tk").value=b.dataset.n;updTk();$("qty").focus()};
-$("stock").oninput=e=>{if(e.target.dataset.k)fmtIn(e.target)};
-$("stock").onchange=e=>{const i=e.target;if(!i.dataset.k)return;const v=num(i.value);if(v)sp[i.dataset.k]={p:v,d:todayVN()};else delete sp[i.dataset.k];saveSp();render()};
+$("stock").oninput=e=>{if(e.target.dataset.k||e.target.dataset.sqty)fmtIn(e.target)};
+$("stock").onchange=e=>{const i=e.target;if(i.dataset.sqty){const x=data.find(y=>String(y.id)===i.dataset.sqty);const v=num(i.value);if(x&&v>0){x.qty=v;if(x.px&&!x.divStock&&x.amt>0)x.amt=Math.round(v*x.px);save();render()}return}if(!i.dataset.k)return;const v=num(i.value);if(v)sp[i.dataset.k]={p:v,d:todayVN()};else delete sp[i.dataset.k];saveSp();render()};
 function twoTap(b,fn){if(b.dataset.arm){fn();return}b.dataset.arm="1";const t=b.textContent;b.textContent="Xóa?";setTimeout(()=>{b.dataset.arm="";b.textContent=t},3000)}
 function lotClick(e){const ed=e.target.closest("[data-edit]");if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest("[data-id]");if(!b)return;twoTap(b,()=>{delTx(b.dataset.id);save();render()})}
-$("stock").onclick=$("fx").onclick=lotClick;
+$("gold").oninput=e=>{if(e.target.dataset.gchi){const v=e.target.value.replace(/[^\d.,]/g,"");if(v!==e.target.value)e.target.value=v}};
+$("gold").onchange=e=>{const i=e.target;if(!i.dataset.gchi)return;const x=data.find(y=>String(y.id)===i.dataset.gchi);const c=parseFloat(String(i.value).replace(",","."));if(x&&c>0){x.chi=c;if(x.px)x.amt=Math.round(c*x.px);save();render()}};
+$("stock").onclick=$("gold").onclick=$("fx").onclick=lotClick;
 $("cat").onchange=updChi;
 try{const g=JSON.parse(localStorage.getItem("giavang")||"null");if(g&&g.p)gold={p:g.p,d:g.d}}catch(e){}
 $("gp").value=gold.p.toLocaleString("vi-VN");
@@ -1182,7 +1291,99 @@ function startDb(){document.getElementById("logoutBtn").onclick=async()=>{
   try{window.location.replace(window.location.pathname+window.location.search);}
   catch(e){location.reload();}
 };if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{const ac=firebase.appCheck();ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),true);window.ffmAppCheckReady=Promise.resolve()}catch(e){window.ffmAppCheckError=e;window.ffmAppCheckReady=Promise.reject(e);window.ffmAppCheckReady.catch(()=>{})}firebase.auth().onAuthStateChanged(u=>{window.ffmSignedIn=!!u;authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp=v.sp;if(v.gold)gold=v.gold}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
-function renderFx(){const g={};data.filter(x=>x.t==="fx").forEach(x=>{const o=g[x.cur]||(g[x.cur]={q:0,c:0});o.q+=x.qty||0;o.c+=x.amt});const ks=Object.keys(g).filter(k=>g[k].q>0).sort();$("fxNote").textContent="Ngoại tệ đang có, tự quy đổi theo tỷ giá có sẵn trong app (Vietcombank, giá mua chuyển khoản, ngày 28/11/2026; riêng CNY theo Techcombank ngày 27/11/2026) và chỉ tính vào Tổng tài sản. Mỗi lần nhập là cộng thêm; bấm ✎ trong Lịch sử để chỉnh số.";if(!ks.length){$("fx").innerHTML='<p class="empty">Chưa có ngoại tệ. Chọn nhóm Ngoại tệ ở phần thêm, rồi nhập mã và số ngoại tệ đang có.</p>';return}const tot=ks.reduce((s,k)=>s+(sp[k]?g[k].q*sp[k].p:g[k].c),0);$("fx").innerHTML=`<div class="row" style="margin-bottom:10px"><div>Tổng ngoại tệ quy đổi<b>${fmt(tot)}</b></div></div>`+ks.map(k=>{const o=g[k],r=sp[k]?sp[k].p:0,val=r?o.q*r:o.c;return `<div class="cat"><div class="top"><span><b>${esc(k)}</b> · ${o.q.toLocaleString("vi-VN")}</span><span>≈ ${fmt(val)}</span></div><div class="sub" style="margin:4px 0 0;font-size:.8rem">${r?"1 "+esc(k)+" = "+r.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫ · tỷ giá ngày "+sp[k].d:"Chưa có tỷ giá cho mã này"}</div><div style="display:flex;gap:8px;align-items:center;margin-top:6px"><input data-fk="${esc(k)}" inputmode="decimal" placeholder="Tỷ giá mới (₫)" style="margin:0;padding:8px"><button type="button" class="chip" data-sell="fx:${esc(k)}">Bán</button></div>${data.filter(x=>x.t==="fx"&&x.cur===k).map(x=>`<div class="item" style="padding:6px 0"><div class="m"><span>${x.date.split("-").reverse().join("/")} · ${(x.qty||0).toLocaleString("vi-VN")} ${esc(k)}</span></div>${x.sell?"":`<button class="del" data-edit="${x.id}" aria-label="Sửa">✎</button>`}<button class="del" data-id="${x.id}" aria-label="Xóa">×</button></div>`).join("")}</div>`}).join("")}
+function renderFx(){
+  const g={};
+  data.filter(x=>x.t==="fx").forEach(x=>{
+    const o=g[x.cur]||(g[x.cur]={q:0,c:0});
+    o.q+=x.qty||0;
+    o.c+=x.amt;
+  });
+  const ks=Object.keys(g).filter(k=>g[k].q>0).sort();
+  $("fxNote").textContent="Ngoại tệ đang có, tự quy đổi theo tỷ giá có sẵn trong app (Vietcombank, giá mua chuyển khoản, ngày 28/11/2026; riêng CNY theo Techcombank ngày 27/11/2026) và chỉ tính vào Tổng tài sản. Mỗi lần nhập là cộng thêm; bấm ✎ trong Lịch sử để chỉnh số.";
+  if(!ks.length){
+    $("fx").innerHTML=plSum(0,0)+'<p class="empty">Chưa có ngoại tệ. Chọn nhóm Ngoại tệ ở phần thêm, rồi nhập mã và số ngoại tệ đang có.</p>';
+    return;
+  }
+  let tc=0,tv=0;
+  const cards=ks.map(k=>{
+    const o=g[k],r=sp[k]?sp[k].p:0,val=r?o.q*r:o.c;
+    const pl=val-o.c,pcn=o.c?pl/o.c*100:0;
+    const cls=pl<0?"out":"in",sn=pl<0?"−":"+";
+    if(r){tc+=o.c;tv+=val}
+    const txAll=data.filter(x=>x.t==="fx"&&x.cur===k).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+    const lots=`<details style="margin-top:10px;border-top:1px solid var(--line);padding-top:8px;font-family:var(--font);font-size:.82rem;color:var(--muted)">
+      <summary style="cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;font-weight:500">
+        <span>Lịch sử giao dịch (${txAll.length})</span>
+        <span>▾</span>
+      </summary>
+      <div style="padding-top:6px">
+        ${txAll.map(x=>{
+          if(x.sell){
+            const sPl=x.got+x.amt;
+            return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)">
+              <div><div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · Bán ${Math.abs(x.qty||0).toLocaleString("vi-VN")} ${esc(k)}</div><div style="font-size:.76rem">Thu ${fmt(x.got)} · Lãi/lỗ <b class="${sPl<0?"out":"in"}">${sPl<0?"−":"+"}${fmt(Math.abs(sPl))}</b></div></div>
+              <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
+            </div>`;
+          }
+          const q=x.qty||0,lp=r?q*r-x.amt:null;
+          return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)">
+            <div style="min-width:0">
+              <div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · ${q.toLocaleString("vi-VN")} ${esc(k)}</div>
+              ${x.note?`<div style="font-size:.76rem">${esc(x.note)}</div>`:""}
+            </div>
+            <div style="text-align:right;white-space:nowrap">
+              ${lp===null?'<span style="font-size:.78rem">—</span>':`<b class="${lp<0?"out":"in"}">${lp<0?"−":"+"}${fmt(Math.abs(lp))}</b>`}
+            </div>
+            <span style="white-space:nowrap">
+              ${x.sell?"":`<button class="del" style="min-width:34px;min-height:34px;padding:2px" data-edit="${x.id}" aria-label="Sửa">✎</button>`}
+              <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
+            </span>
+          </div>`;
+        }).join("")}
+      </div>
+    </details>`;
+    return `<div style="border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;background:var(--surface)">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:10px">
+        <div>
+          <div style="display:flex;align-items:baseline;gap:8px">
+            <b style="font-size:1.2rem;letter-spacing:-.02em">${esc(k)}</b>
+            <span style="font-size:.85rem;color:var(--muted);font-weight:600">${o.q.toLocaleString("vi-VN")}</span>
+          </div>
+          <div class="sub" style="margin:2px 0 0;font-size:.75rem">${r?"Tỷ giá ngày "+esc(sp[k].d):"Chưa có tỷ giá cho mã này"}</div>
+        </div>
+        <div style="text-align:right">
+          ${r?`<b class="${cls}" style="font-size:1.05rem;display:block">${sn}${fmt(Math.abs(pl))}</b>
+          <span class="${cls}" style="font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,${pl<0?"var(--out)":"var(--in)"} 12%,transparent)">${pl<0?"▼":"▲"} ${o.c>0?Math.abs(pcn).toFixed(1)+"%":"—"}</span>`
+          :'<span class="sub" style="font-size:.8rem">Chưa tính lãi/lỗ</span>'}
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
+        <div>
+          <span style="color:var(--muted);display:block;margin-bottom:2px">Tỷ giá hiện tại</span>
+          <input data-fk="${esc(k)}" inputmode="decimal" placeholder="Nhập tỷ giá" autocomplete="off" aria-label="Tỷ giá của ${esc(k)}" value="${r?r.toLocaleString("vi-VN",{maximumFractionDigits:2}):""}" style="width:100%;margin:0;padding:6px 8px;min-height:36px;font-size:.95rem;font-weight:700">
+        </div>
+        <div style="text-align:right">
+          <span style="color:var(--muted);display:block;margin-bottom:2px">Giá trị quy đổi</span>
+          <b style="font-size:1rem;display:block;line-height:36px">${fmt(val)}</b>
+        </div>
+        <div>
+          <span style="color:var(--muted);display:block">Tỷ giá TB (vốn/đv)</span>
+          <b style="font-size:.92rem">${o.q?fmt(o.c/o.q):"—"}</b>
+        </div>
+        <div style="text-align:right">
+          <span style="color:var(--muted);display:block">Vốn đã bỏ ra</span>
+          <b style="font-size:.92rem">${fmt(o.c)}</b>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+        <button type="button" class="chip" data-sell="fx:${esc(k)}">Bán</button>
+        <span style="font-size:.78rem;color:var(--muted)">Tỉ trọng: ${tv?((val/tv)*100).toFixed(1)+"%":"—"}</span>
+      </div>
+      ${lots}
+    </div>`;
+  }).join("");
+  $("fx").innerHTML=plSum(tc,tv)+cards;
+}
 function updFxHint(){const r=sp[$("cur").value],q=num($("qty").value);$("fxHint").hidden=!isFx();$("fxHint").textContent=r?"Tỷ giá tự động ngày "+r.d+": 1 "+$("cur").value+" = "+r.p.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫"+(q?" · ≈ "+fmt(q*r.p):""):"Chọn ngoại tệ để tự quy đổi."}
 $("cur").onchange=updFxHint;$("qty").addEventListener("input",updFxHint);
 $("fx").onchange=e=>{const i=e.target,k=i.dataset.fk;if(!k)return;const v=parseFloat(i.value.replace(/\./g,"").replace(",","."))||0;if(v)sp[k]={p:v,d:todayVN()};else delete sp[k];saveSp();render()};
