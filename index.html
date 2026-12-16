@@ -442,7 +442,11 @@ body.apx-gold #gpView{display:block}
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check-compat.js"></script>
 <script>
 const CATS={out:["Ăn uống","Đi lại","Nhà ở","Hóa đơn","Mua sắm","Sức khỏe","Giải trí","Khác"],in:["Lương","Thưởng","Bán hàng","Lãi tiết kiệm","Ngoại tệ","Khác"],inv:["Vàng","Chứng khoán","Tiền mặt TK chứng khoán","Gửi tiết kiệm"],debt:["Vay ngân hàng","Thẻ tín dụng","Vay người quen","Trả góp","Khác"],fund:["Nạp vào quỹ","Rút khỏi quỹ"]};
-const SP0={VCB:{p:50800,d:"19/11/2026"},VNM:{p:51100,d:"19/11/2026"},FPT:{p:45000,d:"20/11/2026"},MBS:{p:15500,d:"20/11/2026"}};const FXR={USD:{p:25650,d:"28/11/2026"},EUR:{p:27912,d:"28/11/2026"},JPY:{p:157.83,d:"28/11/2026"},AUD:{p:16931,d:"28/11/2026"},GBP:{p:33352,d:"28/11/2026"},CNY:{p:3833,d:"27/11/2026"}};let sp={...SP0,...FXR};function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
+const SP0={VCB:{p:50800,d:"19/11/2026"},VNM:{p:51100,d:"19/11/2026"},FPT:{p:45000,d:"20/11/2026"},MBS:{p:15500,d:"20/11/2026"}};const FXR={USD:{p:25650,d:"28/11/2026"},EUR:{p:27912,d:"28/11/2026"},JPY:{p:157.83,d:"28/11/2026"},AUD:{p:16931,d:"28/11/2026"},GBP:{p:33352,d:"28/11/2026"},CNY:{p:3833,d:"27/11/2026"}};let sp={...SP0,...FXR};
+// Giá lấy thành công gần nhất của từng mã/tỉ giá, dùng khi lần lấy sau thất bại
+let lastGood={};try{lastGood=JSON.parse(localStorage.getItem("giaCuoi")||"{}")||{}}catch(e){}
+function saveLastGood(){try{localStorage.setItem("giaCuoi",JSON.stringify(lastGood))}catch(e){}}
+function applyLastGood(){Object.keys(lastGood).forEach(k=>{if(lastGood[k]&&lastGood[k].p)sp[k]=pickNewer(sp[k],lastGood[k])})}function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("vi-VN")+" ₫";
 function load(){try{data=JSON.parse(localStorage.getItem("sothuchi")||"[]")}catch(e){data=[]}}
@@ -957,7 +961,7 @@ $("addToggle").onclick=()=>{formOpen=!formOpen;setHist(false)};
 $("cancelBtn").onclick=()=>{stopEdit();$("past").checked=false;$("tk").value=$("qty").value=$("px").value="";$("amount").value="";$("chi").value="";$("who").value="";$("note").value=""};
 $("who").oninput=updWho;
 $("whoChips").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;$("who").value=b.dataset.n;updWho()};
-try{const s=JSON.parse(localStorage.getItem("giacp")||"null");if(s){sp={...sp,...s};Object.keys(SP0).forEach(k=>{if(sp[k]&&sp[k].est)sp[k]=SP0[k]})}}catch(e){}applyFx();
+try{const s=JSON.parse(localStorage.getItem("giacp")||"null");if(s){sp={...sp,...s};Object.keys(SP0).forEach(k=>{if(sp[k]&&sp[k].est)sp[k]=SP0[k]})}}catch(e){}applyFx();applyLastGood();
 try{const t=JSON.parse(localStorage.getItem("tyle")||"null");if(t)tyle=t}catch(e){}
 try{const q=JSON.parse(localStorage.getItem("quycuoi")||"null");if(q)snap=q}catch(e){}
 $("chi").oninput=()=>autoAmt();
@@ -1005,7 +1009,7 @@ async function apxFx(){
   const u=j&&j.usd,v=u&&Number(u.vnd);
   if(!(v>1000))throw new Error("fx");
   const codes=new Set([...Object.keys(FXR),...data.filter(x=>x.cur).map(x=>x.cur)]);let n=0;
-  codes.forEach(c=>{const r=Number(u[String(c).toLowerCase()]);if(r>0){sp[c]={p:Math.round((c==="USD"?v:v/r)*100)/100,d:todayVN()};apxSp[c]=sp[c];n++}});
+  codes.forEach(c=>{const r=Number(u[String(c).toLowerCase()]);if(r>0){sp[c]={p:Math.round((c==="USD"?v:v/r)*100)/100,d:todayVN()};apxSp[c]=sp[c];lastGood[c]=sp[c];n++}});
   if(!n)throw new Error("fx");
 }
 async function apxStock(tk){
@@ -1032,7 +1036,7 @@ async function autoPrices(){
   if(now-APX.g>FRESH){APX.g=now;try{await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
   if(now-APX.f>FRESH){APX.f=now;try{await apxFx();APX.ok.fx=hm();APX.err=APX.err||{};delete APX.err.fx;changed=true}catch(e){APX.ok.fx="";APX.err=APX.err||{};APX.err.fx=String((e&&e.message)||e)}}
   const tks=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))].filter(k=>now-(APX.s[k]||0)>FRESH);
-  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const v=await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};apxSp[k]=sp[k];APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
+  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const v=await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
   APX.busy=false;
   if(changed){saveSp();render()}
   const all=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))];
@@ -1043,7 +1047,7 @@ async function autoPrices(){
   $("gp").readOnly=!!APX.ok.gold;apxLock();
   apxNote("goldCard",APX.ok.gold?"Giá tự động (SJC mua vào), cập nhật lúc "+APX.ok.gold+".":"Chưa lấy được giá vàng tự động. Đang dùng giá ngày "+gold.d+".");
   apxNote("fxCard",APX.ok.fx?"Tỷ giá thị trường tự động, cập nhật lúc "+APX.ok.fx+".":"Chưa lấy được tỷ giá tự động"+(APX.err&&APX.err.fx?" (lỗi: "+APX.err.fx+")":"")+". Đang dùng giá đã lưu.");
-  const bad=all.filter(k=>!APX.ok["s:"+k]);apxNote("stockCard",all.length?(sOk?"Giá cổ phiếu tự động, cập nhật lúc "+hm()+".":"Chưa lấy được giá: "+bad.join(", ")+". Các mã này đang dùng giá đã lưu (ngày "+bad.map(k=>(sp[k]||{}).d||"?").join(", ")+")."):"Giá cổ phiếu sẽ tự cập nhật khi bạn có mã đang nắm giữ.");
+  const bad=all.filter(k=>!APX.ok["s:"+k]);{const sc=$("stockCard"),n=sc&&sc.querySelector(".apx");if(n)n.remove()}
 }
 function apxLock(){
   const b=document.body.classList;
@@ -1316,7 +1320,7 @@ function startDb(){document.getElementById("logoutBtn").onclick=async()=>{
   if(typeof authUI==="function")authUI(true);
   try{window.location.replace(window.location.pathname+window.location.search);}
   catch(e){location.reload();}
-};if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{const ac=firebase.appCheck();ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),true);window.ffmAppCheckReady=Promise.resolve()}catch(e){window.ffmAppCheckError=e;window.ffmAppCheckReady=Promise.reject(e);window.ffmAppCheckReady.catch(()=>{})}firebase.auth().onAuthStateChanged(u=>{window.ffmSignedIn=!!u;authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp=mergeSp(sp,v.sp);if(v.gold)gold=pickNewer(gold,v.gold)}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
+};if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{const ac=firebase.appCheck();ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),true);window.ffmAppCheckReady=Promise.resolve()}catch(e){window.ffmAppCheckError=e;window.ffmAppCheckReady=Promise.reject(e);window.ffmAppCheckReady.catch(()=>{})}firebase.auth().onAuthStateChanged(u=>{window.ffmSignedIn=!!u;authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp=mergeSp(sp,v.sp);applyLastGood();if(v.gold)gold=pickNewer(gold,v.gold)}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
 function renderFx(){
   const g={};
   data.filter(x=>x.t==="fx").forEach(x=>{
