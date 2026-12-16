@@ -248,6 +248,22 @@ body.apx-gold #gpView{display:block}
 /* chat */
 .ai-msg.user{background:var(--accent);color:var(--accent-ink)}
 .ai-bar #aiPrompt{background:var(--bar);border-color:transparent}
+
+/* Trợ lý Gemini: toàn màn hình, khung nhập ghim sát đáy trên bàn phím */
+#aiOv{align-items:stretch;justify-content:stretch;background:var(--bg)}
+#aiOv .sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 10px) 14px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#aiOv .hd{margin-bottom:2px}
+#aiOv #aiMessages{flex:1;min-height:0;max-height:none;border-top:0;padding:8px 2px 12px;gap:14px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#aiOv #aiMessages:empty::before{margin:auto}
+#aiOv .ai-msg.bot{font-size:.95rem;line-height:1.6;color:var(--ink)}
+#aiOv .ai-msg.user{font-size:.95rem;padding:10px 14px;border-radius:18px 18px 4px 18px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+#aiOv .ai-composer{flex:none;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:8px 8px 8px 16px;box-shadow:0 4px 18px rgba(0,0,0,.08);display:flex;flex-direction:column;gap:2px}
+.ai-composer #aiPrompt{flex:none;width:100%;min-height:26px;height:26px;max-height:160px;margin:0;padding:6px 0;border:0;background:transparent;resize:none;font:16px/1.45 system-ui,sans-serif;color:var(--ink);outline:none}
+.ai-composer #aiPrompt::placeholder{color:var(--muted)}
+.ai-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ai-tools select{width:auto;max-width:62%;margin:0;padding:5px 26px 5px 10px;font-size:.82rem;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--muted);font-family:system-ui,sans-serif;appearance:auto}
+.ai-tools #aiSend{flex:none;width:38px;height:38px;min-height:38px;margin:0;padding:0;border-radius:50%;font-size:1.25rem;line-height:1}
+#aiOv .ai-note{font-size:.68rem;text-align:center;margin:6px 0 0;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -285,10 +301,16 @@ body.apx-gold #gpView{display:block}
   <div class="ov" id="aiOv" hidden>
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Trợ lý Gemini">
       <div class="hd"><b>✦ Trợ lý AI Gemini</b><button class="theme" id="aiClose" aria-label="Đóng">✕</button></div>
-      <p id="aiStatus" class="hint" style="margin:0 0 10px">Đang khởi tạo Gemini…</p>
+      <p id="aiStatus" class="hint" style="margin:0 0 6px">Đang khởi tạo Gemini…</p>
       <div id="aiMessages" aria-live="polite"><div class="ai-msg bot">Xin chào! Tôi có thể giúp giải đáp câu hỏi về quản lý chi tiêu, lập ngân sách và kiến thức tài chính. Hãy nhập câu hỏi bên dưới.</div></div>
-      <div class="ai-bar"><textarea rows="1" id="aiPrompt" placeholder="Ví dụ: Hãy gợi ý cách lập ngân sách chi tiêu gia đình…"></textarea><button class="add" id="aiSend" aria-label="Gửi câu hỏi">↑</button></div>
-      <p class="hint">Khi bạn hỏi về tài chính, app sẽ gửi dữ liệu tổng hợp và tối đa 25 giao dịch mới nhất lên Gemini để phân tích. Không gửi mật khẩu hoặc thông tin đăng nhập.</p>
+      <div class="ai-composer">
+        <textarea rows="1" id="aiPrompt" placeholder="Hỏi Gemini về thu chi, nợ, đầu tư…"></textarea>
+        <div class="ai-tools">
+          <select id="aiModel" aria-label="Chọn model"></select>
+          <button class="add" id="aiSend" aria-label="Gửi câu hỏi">↑</button>
+        </div>
+      </div>
+      <p class="ai-note">Khi bạn hỏi về tài chính, app sẽ gửi dữ liệu tổng hợp và tối đa 25 giao dịch mới nhất lên Gemini để phân tích. Không gửi mật khẩu hoặc thông tin đăng nhập.</p>
     </div>
   </div>
 
@@ -589,9 +611,7 @@ function renderStock(){
               <div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · ${isDiv?"+":""}${q.toLocaleString("vi-VN")} cp ${isDiv?"(Cổ tức CP)":"@ "+fmt(x.px||0)}</div>
               ${x.note?`<div style="font-size:.76rem">${esc(x.note)}</div>`:""}
             </div>
-            <div style="text-align:right;white-space:nowrap">
-              ${lp===null?`<span style="font-size:.78rem">${isDiv?"Vốn 0 ₫":"—"}</span>`:`<b class="${lp<0?"out":"in"}">${lp<0?"−":"+"}${fmt(Math.abs(lp))}</b>`}
-            </div>
+            
             <span style="white-space:nowrap">
               <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-edit="${x.id}" aria-label="Sửa">✎</button>
               <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
@@ -818,13 +838,13 @@ function render(){
   const fl=v=>`<b class="${v<0?"out":"in"}">${v<0?"−":"+"}${fmt(Math.abs(v))}</b>`;
   const plHtml=`<h2 style="font-size:.95rem;margin:0 0 8px">Lãi/lỗ đầu tư</h2><div class="row"><div>Vàng${fl(gPL)}</div><div>Chứng khoán${fl(sPL)}</div><div>Tổng${fl(tPL)}</div></div><p class="sub" style="margin:8px 0 14px;font-size:.8rem">${tC?"Tổng "+(tPL<0?"lỗ ":"lãi ")+Math.abs(tPL/tC*100).toFixed(1)+"% trên vốn "+fmt(tC)+". ":""}Chỉ tính vàng đã có số chỉ và cổ phiếu đã có giá hiện tại.</p>`;
     {const PC={"Vàng":"#d4a017","Chứng khoán":"#2a7fbf","Tiền mặt TK chứng khoán":"#2a8f8f","Gửi tiết kiệm":"#8a63c9","Ngoại tệ":"#3aa66a"},FB=["#c2185b","#6d8a2f","#e07a3a","#5c6bc0"];
-  const ents=Object.entries(hold).filter(([c,v])=>v>0&&c!=="Tiền mặt TK chứng khoán").sort((a,b)=>b[1]-a[1]),tp=ents.reduce((s,[c,v])=>s+v,0);
+  const hv={...hold},tkC=hv["Tiền mặt TK chứng khoán"]||0;delete hv["Tiền mặt TK chứng khoán"];if(tkC)hv["Chứng khoán"]=(hv["Chứng khoán"]||0)+tkC;const ents=Object.entries(hv).filter(([c,v])=>v>0).sort((a,b)=>b[1]-a[1]),tp=ents.reduce((s,[c,v])=>s+v,0);
   if(!tp){$("hold").innerHTML='<p class="empty">Chưa có khoản đầu tư. Chọn Đầu tư ở phần thêm giao dịch.</p>'}else{
     const plAll=INVS.pl,pc=plAll<0?"out":"in",sg=plAll<0?"−":"+";let off=25,fb=0;
     const cols=ents.map(([c])=>PC[c]||FB[(fb++)%FB.length]);
     const arcs=ents.map(([c,v],i)=>{const p=v/tp*100,s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${cols[i]}" stroke-width="6" stroke-dasharray="${p} ${100-p}" stroke-dashoffset="${off}"></circle>`;off-=p;return s}).join("");
     const pl1=(v,cst)=>cst?`<span class="${v<0?"out":"in"}" style="font-size:.8rem">${v<0?"−":"+"}${fmt(Math.abs(v))} (${Math.abs(v/cst*100).toFixed(1)}%)</span>`:`<span style="font-size:.8rem;color:var(--muted)">chưa có giá</span>`;
-    const leg=ents.map(([c,v],i)=>{const fs=data.filter(y=>y.t==="inv"&&y.cur&&sp[y.cur]),fC=fs.reduce((a,y)=>a+y.amt,0),fPL=fs.reduce((a,y)=>a+(y.qty||0)*sp[y.cur].p-y.amt,0);const clk=c==="Vàng"||c==="Chứng khoán"||c==="Ngoại tệ"||c==="Gửi tiết kiệm"||c==="Tiền mặt TK chứng khoán",open=clk&&invSel===c;return `<div ${clk?`data-cat="${esc(c)}" role="button"`:""} style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-family:system-ui,sans-serif;${clk?"cursor:pointer;":""}${open?"background:var(--bar);":""}"><span style="width:12px;height:12px;border-radius:50%;background:${cols[i]};flex:none"></span><span style="flex:1;min-width:0"><b>${esc(c)}</b><br><span style="font-size:.8rem;color:var(--muted)">Vốn ${fmt(v)}${clk?(c==="Gửi tiết kiệm"||c==="Tiền mặt TK chứng khoán"?" · bấm để rút tiền":" · bấm để xem chi tiết"):""}</span></span><span style="text-align:right"><b style="font-size:1.05rem">${(v/tp*100).toFixed(1)}%</b><br>${c==="Vàng"?pl1(gPL,gC):c==="Chứng khoán"?pl1(sPL,sC):c==="Ngoại tệ"?pl1(fPL,fC):'<span style="font-size:.8rem;color:var(--muted)">—</span>'}</span>${clk?`<span style="color:var(--muted);font-size:1.2rem;line-height:1">${open?"⌄":"›"}</span>`:""}</div>`}).join("");
+    const leg=ents.map(([c,v],i)=>{const fs=data.filter(y=>y.t==="inv"&&y.cur&&sp[y.cur]),fC=fs.reduce((a,y)=>a+y.amt,0),fPL=fs.reduce((a,y)=>a+(y.qty||0)*sp[y.cur].p-y.amt,0);const clk=c==="Vàng"||c==="Chứng khoán"||c==="Ngoại tệ"||c==="Gửi tiết kiệm"||c==="Tiền mặt TK chứng khoán",open=clk&&invSel===c;return `<div ${clk?`data-cat="${esc(c)}" role="button"`:""} style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-family:system-ui,sans-serif;${clk?"cursor:pointer;":""}${open?"background:var(--bar);":""}"><span style="width:12px;height:12px;border-radius:50%;background:${cols[i]};flex:none"></span><span style="flex:1;min-width:0"><b>${esc(c)}</b><br><span style="font-size:.8rem;color:var(--muted)">${c==="Ngoại tệ"?"":"Vốn "+fmt(v)}${clk?(c==="Gửi tiết kiệm"||c==="Tiền mặt TK chứng khoán"?" · bấm để rút tiền":(c==="Ngoại tệ"?"Bấm để xem chi tiết":" · bấm để xem chi tiết")):""}</span></span><span style="text-align:right"><b style="font-size:1.05rem">${(v/tp*100).toFixed(1)}%</b><br>${c==="Vàng"?pl1(gPL,gC):c==="Chứng khoán"?(sC?pl1(sPL,sC):'<span style="font-size:.8rem;color:var(--muted)">—</span>'):'<span style="font-size:.8rem;color:var(--muted)">—</span>'}</span>${clk?`<span style="color:var(--muted);font-size:1.2rem;line-height:1">${open?"⌄":"›"}</span>`:""}</div>`}).join("");
     $("hold").innerHTML=`<h2 style="font-size:.95rem;margin:0 0 8px">Tổng quan đầu tư</h2><div class="row" style="margin-bottom:10px"><div>Tổng số tiền đầu tư<b class="inv">${fmt(INVS.cost)}</b></div><div>Giá trị thị trường<b>${fmt(INVS.cur)}</b></div></div><div class="row" style="margin-bottom:12px"><div>${plAll<0?"Lỗ":"Lãi"}<b class="${pc}">${sg}${fmt(Math.abs(plAll))}</b></div><div>${plAll<0?"Lỗ":"Lãi"} (%)<b class="${pc}">${INVS.cost>0?sg+Math.abs(plAll/INVS.cost*100).toFixed(1)+"%":"—"}</b></div></div>${leg}<p class="sub" style="margin:6px 0 0;font-size:.78rem">Lãi/lỗ từng mục chỉ tính vàng đã có số chỉ, cổ phiếu và ngoại tệ đã có giá hiện tại.</p>`}}
   const itemRow=x=>`<div class="item"><div class="m"><b>${esc(x.note||x.cat)}</b><span>${esc(x.cat)}${x.t==="debt"?(x.dir==="repay"?" · Trả nợ":" · Đi vay"):""}${x.sell?" · Bán · lãi/lỗ "+fmt(x.got+x.amt):""}${x.chi?" · "+Math.abs(x.chi)+" chỉ":""}${x.wd?" · Rút tiền":""}${x.past?" · không trừ quỹ":""}${x.by?" · "+esc(x.by):""}${x.who?" · "+esc(x.who):""}${x.cur?" · "+esc(x.cur)+" ×"+Math.abs(x.qty||0).toLocaleString("vi-VN"):""}${x.tk?" · "+esc(x.tk)+" ×"+Math.abs(x.qty||0).toLocaleString("vi-VN")+" @ "+(x.px||0).toLocaleString("vi-VN"):""} · ${x.date.split("-").reverse().join("/")}</span></div><div class="amt ${x.t}">${x.t==="in"?"+":x.t==="fx"?"≈ ":x.t==="inv"?(x.wd||x.sell?"← ":"→ "):x.t==="debt"?(x.dir==="repay"?"↓ ":"↑ "):x.t==="fund"?(x.cat==="Rút khỏi quỹ"?"↓ ":"↑ "):"−"}${fmt(x.sell?x.got:x.amt)}</div>${x.sell?"":`<button class="del" data-edit="${x.id}" aria-label="Sửa giao dịch">✎</button>`}<button class="del" data-id="${x.id}" aria-label="Xóa giao dịch">×</button></div>`;
   $("list").innerHTML=items.length?items.map(itemRow).join(""):'<p class="empty">Chưa có giao dịch. Nhập số tiền ở trên rồi bấm Thêm giao dịch.</p>';
@@ -1322,7 +1342,7 @@ function renderFx(){
           if(x.sell){
             const sPl=x.got+x.amt;
             return `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px dashed var(--line)">
-              <div><div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · Bán ${Math.abs(x.qty||0).toLocaleString("vi-VN")} ${esc(k)}</div><div style="font-size:.76rem">Thu ${fmt(x.got)} · Lãi/lỗ <b class="${sPl<0?"out":"in"}">${sPl<0?"−":"+"}${fmt(Math.abs(sPl))}</b></div></div>
+              <div><div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · Bán ${Math.abs(x.qty||0).toLocaleString("vi-VN")} ${esc(k)}</div><div style="font-size:.76rem">Thu ${fmt(x.got)}</div></div>
               <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
             </div>`;
           }
@@ -1352,11 +1372,7 @@ function renderFx(){
           </div>
           <div class="sub" style="margin:2px 0 0;font-size:.75rem">${r?"Tỷ giá ngày "+esc(sp[k].d):"Chưa có tỷ giá cho mã này"}</div>
         </div>
-        <div style="text-align:right">
-          ${r?`<b class="${cls}" style="font-size:1.05rem;display:block">${sn}${fmt(Math.abs(pl))}</b>
-          <span class="${cls}" style="font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,${pl<0?"var(--out)":"var(--in)"} 12%,transparent)">${pl<0?"▼":"▲"} ${o.c>0?Math.abs(pcn).toFixed(1)+"%":"—"}</span>`
-          :'<span class="sub" style="font-size:.8rem">Chưa tính lãi/lỗ</span>'}
-        </div>
+        
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
         <div>
@@ -1367,14 +1383,7 @@ function renderFx(){
           <span style="color:var(--muted);display:block;margin-bottom:2px">Giá trị quy đổi</span>
           <b style="font-size:1rem;display:block;line-height:36px">${fmt(val)}</b>
         </div>
-        <div>
-          <span style="color:var(--muted);display:block">Tỷ giá TB (vốn/đv)</span>
-          <b style="font-size:.92rem">${o.q?fmt(o.c/o.q):"—"}</b>
-        </div>
-        <div style="text-align:right">
-          <span style="color:var(--muted);display:block">Vốn đã bỏ ra</span>
-          <b style="font-size:.92rem">${fmt(o.c)}</b>
-        </div>
+        
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
         <button type="button" class="chip" data-sell="fx:${esc(k)}">Bán</button>
@@ -1383,7 +1392,7 @@ function renderFx(){
       ${lots}
     </div>`;
   }).join("");
-  $("fx").innerHTML=plSum(tc,tv)+cards;
+  $("fx").innerHTML=`<div class="row" style="margin-bottom:10px"><div>Tổng giá trị quy đổi<b>${fmt(tv)}</b></div></div>`+cards;
 }
 function updFxHint(){const r=sp[$("cur").value],q=num($("qty").value);$("fxHint").hidden=!isFx();$("fxHint").textContent=r?"Tỷ giá tự động ngày "+r.d+": 1 "+$("cur").value+" = "+r.p.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫"+(q?" · ≈ "+fmt(q*r.p):""):"Chọn ngoại tệ để tự quy đổi."}
 $("cur").onchange=updFxHint;$("qty").addEventListener("input",updFxHint);
@@ -1498,6 +1507,10 @@ const AI_MODELS = [        // chỉ dùng model không bắt buộc bật thanh 
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"   // dự phòng cuối
 ];
+const aiModelSel = $ai("aiModel");
+aiModelSel.innerHTML = '<option value="">Tự động (mạnh nhất trước)</option>' + AI_MODELS.map(m => '<option value="' + m + '">' + m + '</option>').join("");
+try { aiModelSel.value = localStorage.getItem("aiModel") || ""; } catch (e) {}
+aiModelSel.addEventListener("change", () => { try { localStorage.setItem("aiModel", aiModelSel.value); } catch (e) {} });
 const AI_SYSTEM = "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời ngắn gọn, rõ ràng, đi thẳng vào trọng tâm bằng gạch đầu dòng khi cần. Không tự nhận là chuyên gia tư vấn đầu tư. Không yêu cầu mật khẩu hay mã OTP.";
 const aiBlockedUntil = {}; // model đang tạm nghỉ sau khi lỗi
 
@@ -1581,7 +1594,23 @@ try {
   setAiStatus("Chưa khởi tạo được Gemini. Hãy kiểm tra kết nối và cấu hình Firebase AI Logic.");
 }
 
-$ai("aiOpen").addEventListener("click", () => { aiOv.hidden = false; aiPrompt.focus(); });
+function fitAiToViewport() {
+  if (aiOv.hidden) return;
+  const vv = window.visualViewport;
+  aiOv.style.top = (vv ? vv.offsetTop : 0) + "px";
+  aiOv.style.bottom = "auto";
+  aiOv.style.height = (vv ? vv.height : window.innerHeight) + "px";
+  aiMessages.scrollTop = aiMessages.scrollHeight;
+}
+if (window.visualViewport) {
+  visualViewport.addEventListener("resize", fitAiToViewport);
+  visualViewport.addEventListener("scroll", fitAiToViewport);
+}
+$ai("aiOpen").addEventListener("click", () => { aiOv.hidden = false; fitAiToViewport(); aiPrompt.focus(); });
+aiPrompt.addEventListener("input", () => {
+  aiPrompt.style.height = "auto";
+  aiPrompt.style.height = Math.min(aiPrompt.scrollHeight, 160) + "px";
+});
 $ai("aiClose").addEventListener("click", () => { aiOv.hidden = true; });
 aiOv.addEventListener("click", e => { if (e.target === aiOv) aiOv.hidden = true; });
 
@@ -1626,7 +1655,9 @@ function aiCooldown(msg) {
 }
 
 async function askWithFallback(messageToSend, waitEl) {
-  let candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
+  const pref = aiModelSel.value;
+  let candidates = AI_MODELS.filter(m => m === pref || !(aiBlockedUntil[m] > Date.now()));
+  if (pref) candidates = [pref, ...candidates.filter(m => m !== pref)];
   if (!candidates.length) candidates = AI_MODELS;
   let lastErr = new Error("Các model đều trả về nội dung rỗng.");
   for (const name of candidates) {
@@ -1666,6 +1697,7 @@ async function sendAi() {
   $ai("aiSend").disabled = true;
   const mine = addAiMessage(prompt, "user");
   aiPrompt.value = "";
+  aiPrompt.style.height = "";
   const wait = addAiMessage("Đang kết nối Gemini…", "bot");
 
   try {
