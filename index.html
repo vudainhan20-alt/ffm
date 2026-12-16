@@ -778,7 +778,7 @@ function renderGold(){
 }
 function render(){
   stMemo={};
-  data.filter(x=>x.tk&&x.px&&!sp[x.tk]).forEach(x=>{sp[x.tk]={p:x.px,d:todayVN(),est:true}});
+  Object.keys(sp).forEach(k=>{if(sp[k]&&sp[k].est)delete sp[k]});
   const key=view.getFullYear()+"-"+String(view.getMonth()+1).padStart(2,"0");
   $("monthLabel").textContent="Tháng "+(view.getMonth()+1)+"/"+view.getFullYear();
   const items=data.filter(x=>x.date.startsWith(key)).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
@@ -934,7 +934,7 @@ $("addBtn").onclick=()=>{
   const fxr=isFx()?sp[$("cur").value]:null;const amt=isFx()?Math.round(num($("qty").value)*(fxr?fxr.p:0)):Number($("amount").value.replace(/\D/g,""));
   if(!amt){(isFx()?$("qty"):$("amount")).focus();return}
   if(isFx()&&!($("cur").value&&num($("qty").value))){$("cur").focus();return}
-  if(isStock()&&!($("tk").value.trim()&&num($("qty").value)&&num($("px").value))){$("tk").focus();return}const cc0=$("cat").value;if(type==="inv"&&["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes(cc0)&&$("sdir").value==="wd"){const old0=editId?data.find(x=>x.id===editId):null;const have=cashBal(cc0)-((old0&&old0.t==="inv"&&old0.cat===cc0)?sg(old0):0);if(amt>have){$("formErr").textContent="Số tiền rút ("+fmt(amt)+") lớn hơn số đang gửi ("+fmt(have)+").";$("formErr").style.display="block";return}}{const old=editId?data.find(x=>x.id===editId):null;let max=null,msg="";if(type==="debt"&&$("dir").value==="repay"){max=data.filter(x=>x.t==="debt"&&x.cat===cc0&&x!==old).reduce((s,x)=>s+(x.dir==="repay"?-x.amt:x.amt),0);msg="Số trả lớn hơn số đang nợ. Nợ cũ chưa nhập thì nhập khoản vay (từ trước) trước."}else if(isStock()&&$("src").value==="acc"){max=cashBal("Tiền mặt TK chứng khoán")+(old&&old.fromAcc?old.amt:0);msg="TK chứng khoán không đủ tiền."}if(max!==null&&amt>max){$("formErr").textContent=msg+" (Tối đa "+fmt(Math.max(0,max))+")";$("formErr").style.display="block";return}}$("formErr").style.display="none";const rec=({id:editId||Date.now(),t:isFx()?"fx":type,amt,cat:$("cat").value,chi:(type==="inv"&&$("cat").value==="Vàng")?(parseFloat($("chi").value.replace(",","."))||0):undefined,wd:(type==="inv"&&["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes($("cat").value)&&$("sdir").value==="wd")?true:undefined,fromAcc:(isStock()&&$("src").value==="acc")?true:undefined,past:((type==="inv"||type==="debt")&&$("past").checked)?true:undefined,paid:(isFx()&&$("past").checked)?true:undefined,pair:((editId&&data.find(y=>y.id===editId))||{}).pair,tk:isStock()?$("tk").value.trim().toUpperCase():undefined,qty:(isStock()||isFx())?num($("qty").value):undefined,px:(isStock()||(type==="inv"&&$("cat").value==="Vàng"))?num($("px").value):undefined,cur:isFx()?$("cur").value.trim().toUpperCase():undefined,who:(type==="debt"&&$("cat").value==="Vay người quen")?$("who").value.trim():undefined,dir:type==="debt"?$("dir").value:undefined,note:$("note").value.trim(),date:$("date").value||today(),by:((editId&&data.find(y=>y.id===editId))||{}).by||ME||undefined});const ix=editId?data.findIndex(x=>x.id===editId):-1;if(ix>=0)data[ix]=rec;else data.push(rec);if(rec.wd&&ix<0)bumpEnd(rec.date,rec.amt);if(rec.tk&&!sp[rec.tk]&&rec.px){sp[rec.tk]={p:rec.px,d:todayVN(),est:true};saveSp()}stopEdit();
+  if(isStock()&&!($("tk").value.trim()&&num($("qty").value)&&num($("px").value))){$("tk").focus();return}const cc0=$("cat").value;if(type==="inv"&&["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes(cc0)&&$("sdir").value==="wd"){const old0=editId?data.find(x=>x.id===editId):null;const have=cashBal(cc0)-((old0&&old0.t==="inv"&&old0.cat===cc0)?sg(old0):0);if(amt>have){$("formErr").textContent="Số tiền rút ("+fmt(amt)+") lớn hơn số đang gửi ("+fmt(have)+").";$("formErr").style.display="block";return}}{const old=editId?data.find(x=>x.id===editId):null;let max=null,msg="";if(type==="debt"&&$("dir").value==="repay"){max=data.filter(x=>x.t==="debt"&&x.cat===cc0&&x!==old).reduce((s,x)=>s+(x.dir==="repay"?-x.amt:x.amt),0);msg="Số trả lớn hơn số đang nợ. Nợ cũ chưa nhập thì nhập khoản vay (từ trước) trước."}else if(isStock()&&$("src").value==="acc"){max=cashBal("Tiền mặt TK chứng khoán")+(old&&old.fromAcc?old.amt:0);msg="TK chứng khoán không đủ tiền."}if(max!==null&&amt>max){$("formErr").textContent=msg+" (Tối đa "+fmt(Math.max(0,max))+")";$("formErr").style.display="block";return}}$("formErr").style.display="none";const rec=({id:editId||Date.now(),t:isFx()?"fx":type,amt,cat:$("cat").value,chi:(type==="inv"&&$("cat").value==="Vàng")?(parseFloat($("chi").value.replace(",","."))||0):undefined,wd:(type==="inv"&&["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes($("cat").value)&&$("sdir").value==="wd")?true:undefined,fromAcc:(isStock()&&$("src").value==="acc")?true:undefined,past:((type==="inv"||type==="debt")&&$("past").checked)?true:undefined,paid:(isFx()&&$("past").checked)?true:undefined,pair:((editId&&data.find(y=>y.id===editId))||{}).pair,tk:isStock()?$("tk").value.trim().toUpperCase():undefined,qty:(isStock()||isFx())?num($("qty").value):undefined,px:(isStock()||(type==="inv"&&$("cat").value==="Vàng"))?num($("px").value):undefined,cur:isFx()?$("cur").value.trim().toUpperCase():undefined,who:(type==="debt"&&$("cat").value==="Vay người quen")?$("who").value.trim():undefined,dir:type==="debt"?$("dir").value:undefined,note:$("note").value.trim(),date:$("date").value||today(),by:((editId&&data.find(y=>y.id===editId))||{}).by||ME||undefined});const ix=editId?data.findIndex(x=>x.id===editId):-1;if(ix>=0)data[ix]=rec;else data.push(rec);if(rec.wd&&ix<0)bumpEnd(rec.date,rec.amt);stopEdit();
   save();$("amount").value="";$("chi").value="";$("who").value="";$("tk").value=$("qty").value=$("px").value="";$("src").value="own";$("sdir").value="dep";$("past").checked=false;$("note").value="";
   const d=new Date(($("date").value||today())+"T00:00:00");view=new Date(d.getFullYear(),d.getMonth(),1);render();
 };
@@ -985,7 +985,7 @@ try{const g=JSON.parse(localStorage.getItem("giavang")||"null");if(g&&g.p)gold={
 $("gp").value=gold.p.toLocaleString("vi-VN");
 $("gp").oninput=e=>{const v=e.target.value.replace(/\D/g,"");e.target.value=v?Number(v).toLocaleString("vi-VN"):"";gold={p:Number(v)||0,d:new Date().toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric"})};if(DB)pushDb();else try{localStorage.setItem("giavang",JSON.stringify(gold))}catch(err){}renderGold()};
 // ===== Giá tự động: vàng, ngoại tệ, cổ phiếu =====
-const APX={g:0,f:0,s:{},busy:false,ok:{}};
+const APX={g:0,f:0,s:{},busy:false,ok:{}};let apxSp={};
 const apxT=(pr,ms)=>Promise.race([pr,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
 const apxJ=(u,ms)=>apxT(fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),ms||9000);
 async function apxFirst(us){let e;for(const u of us){try{return await apxJ(u)}catch(x){e=x}}throw e}
@@ -1000,7 +1000,7 @@ async function apxFx(){
   const u=j&&j.usd,v=u&&Number(u.vnd);
   if(!(v>1000))throw new Error("fx");
   const codes=new Set([...Object.keys(FXR),...data.filter(x=>x.cur).map(x=>x.cur)]);let n=0;
-  codes.forEach(c=>{const r=Number(u[String(c).toLowerCase()]);if(r>0){sp[c]={p:Math.round((c==="USD"?v:v/r)*100)/100,d:todayVN()};n++}});
+  codes.forEach(c=>{const r=Number(u[String(c).toLowerCase()]);if(r>0){sp[c]={p:Math.round((c==="USD"?v:v/r)*100)/100,d:todayVN()};apxSp[c]=sp[c];n++}});
   if(!n)throw new Error("fx");
 }
 async function apxStock(tk){
@@ -1025,9 +1025,9 @@ async function autoPrices(){
   const now=Date.now(),FRESH=5*60000,hm=()=>new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
   let changed=false;
   if(now-APX.g>FRESH){APX.g=now;try{await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
-  if(now-APX.f>FRESH){APX.f=now;try{await apxFx();APX.ok.fx=hm();changed=true}catch(e){}}
+  if(now-APX.f>FRESH){APX.f=now;try{await apxFx();APX.ok.fx=hm();APX.err=APX.err||{};delete APX.err.fx;changed=true}catch(e){APX.ok.fx="";APX.err=APX.err||{};APX.err.fx=String((e&&e.message)||e)}}
   const tks=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))].filter(k=>now-(APX.s[k]||0)>FRESH);
-  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const v=await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
+  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const v=await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};apxSp[k]=sp[k];APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
   APX.busy=false;
   if(changed){saveSp();render()}
   const all=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))];
@@ -1037,8 +1037,8 @@ async function autoPrices(){
   document.body.classList.toggle("apx-stock",sOk);
   $("gp").readOnly=!!APX.ok.gold;apxLock();
   apxNote("goldCard",APX.ok.gold?"Giá tự động (SJC mua vào), cập nhật lúc "+APX.ok.gold+".":"Chưa lấy được giá vàng tự động. Đang dùng giá ngày "+gold.d+".");
-  apxNote("fxCard",APX.ok.fx?"Tỷ giá thị trường tự động, cập nhật lúc "+APX.ok.fx+".":"Chưa lấy được tỷ giá tự động. Đang dùng giá đã lưu.");
-  apxNote("stockCard",all.length?(sOk?"Giá cổ phiếu tự động, cập nhật lúc "+hm()+".":"Chưa lấy được giá của một số mã. Mã nào lỗi vẫn dùng giá đã lưu."):"Giá cổ phiếu sẽ tự cập nhật khi bạn có mã đang nắm giữ.");
+  apxNote("fxCard",APX.ok.fx?"Tỷ giá thị trường tự động, cập nhật lúc "+APX.ok.fx+".":"Chưa lấy được tỷ giá tự động"+(APX.err&&APX.err.fx?" (lỗi: "+APX.err.fx+")":"")+". Đang dùng giá đã lưu.");
+  const bad=all.filter(k=>!APX.ok["s:"+k]);apxNote("stockCard",all.length?(sOk?"Giá cổ phiếu tự động, cập nhật lúc "+hm()+".":"Chưa lấy được giá: "+bad.join(", ")+". Các mã này đang dùng giá đã lưu (ngày "+bad.map(k=>(sp[k]||{}).d||"?").join(", ")+")."):"Giá cổ phiếu sẽ tự cập nhật khi bạn có mã đang nắm giữ.");
 }
 function apxLock(){
   const b=document.body.classList;
@@ -1311,7 +1311,7 @@ function startDb(){document.getElementById("logoutBtn").onclick=async()=>{
   if(typeof authUI==="function")authUI(true);
   try{window.location.replace(window.location.pathname+window.location.search);}
   catch(e){location.reload();}
-};if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{const ac=firebase.appCheck();ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),true);window.ffmAppCheckReady=Promise.resolve()}catch(e){window.ffmAppCheckError=e;window.ffmAppCheckReady=Promise.reject(e);window.ffmAppCheckReady.catch(()=>{})}firebase.auth().onAuthStateChanged(u=>{window.ffmSignedIn=!!u;authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp=v.sp;if(v.gold)gold=v.gold}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
+};if(!window.firebase||!firebase.auth||!FIREBASE_CONFIG.projectId)return;try{firebase.initializeApp(FIREBASE_CONFIG)}catch(e){}try{const ac=firebase.appCheck();ac.activate(new firebase.appCheck.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY),true);window.ffmAppCheckReady=Promise.resolve()}catch(e){window.ffmAppCheckError=e;window.ffmAppCheckReady=Promise.reject(e);window.ffmAppCheckReady.catch(()=>{})}firebase.auth().onAuthStateChanged(u=>{window.ffmSignedIn=!!u;authUI(!u);if(!u||DB)return;Promise.resolve().then(()=>{const d=firebase.firestore();return d.enablePersistence({synchronizeTabs:true}).catch(()=>{}).then(()=>d)}).then(db=>{if(!db)return;DB=db;const cl=o=>JSON.parse(JSON.stringify(o));DB.collection("tx").onSnapshot(q=>{lastTx={};data=q.docs.map(d=>{const x=cl(d.data());lastTx[String(x.id)]=sjs(x);return x});render();updSync();seedBar(q)},()=>{});DB.collection("snap").onSnapshot(q=>{lastSn={};const o={};q.docs.forEach(d=>{o[d.id]=cl(d.data());lastSn[d.id]=sjs(o[d.id])});snap=o;render()},()=>{});DB.doc("cfg/prices").onSnapshot(d=>{if(d.exists){const v=cl(d.data());if(v.sp)sp={...v.sp,...apxSp};if(v.gold)gold=v.gold}applyFx();lastCfg=sjs({sp,gold});render()},()=>{});updSync()}).catch(()=>{})})}
 function renderFx(){
   const g={};
   data.filter(x=>x.t==="fx").forEach(x=>{
@@ -1320,7 +1320,7 @@ function renderFx(){
     o.c+=x.amt;
   });
   const ks=Object.keys(g).filter(k=>g[k].q>0).sort();
-  $("fxNote").textContent="Ngoại tệ đang có, tự quy đổi theo tỷ giá có sẵn trong app (Vietcombank, giá mua chuyển khoản, ngày 28/11/2026; riêng CNY theo Techcombank ngày 27/11/2026) và chỉ tính vào Tổng tài sản. Mỗi lần nhập là cộng thêm; bấm ✎ trong Lịch sử để chỉnh số.";
+  $("fxNote").textContent="Ngoại tệ đang có, tự quy đổi theo tỷ giá tự động (nếu lấy được) hoặc giá đã lưu, và chỉ tính vào Tổng tài sản. Mỗi lần nhập là cộng thêm; bấm ✎ trong Lịch sử để chỉnh số.";
   if(!ks.length){
     $("fx").innerHTML=plSum(0,0)+'<p class="empty">Chưa có ngoại tệ. Chọn nhóm Ngoại tệ ở phần thêm, rồi nhập mã và số ngoại tệ đang có.</p>';
     return;
