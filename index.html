@@ -451,7 +451,7 @@ function accHtml(sv,cost){
   const D=data.filter(x=>x.t==="inv"&&x.cat==="Tiền mặt TK chứng khoán").reduce((s,x)=>s+sg(x),0);
   const F=data.filter(x=>x.fromAcc).reduce((s,x)=>s+x.amt,0);
   const c=D-F;
-  const sub=`<div class="row" style="margin-bottom:14px"><div>Tiền mặt TK chứng khoán<b>${fmt(c)}</b></div><div>Tổng nhóm chứng khoán<b>${fmt((sv||0)+c)}</b></div></div>`;
+  const sub=`<div class="row" style="margin-bottom:14px"><div data-tkcash="1" role="button" tabindex="0" style="cursor:pointer">Tiền mặt TK chứng khoán<b>${fmt(c)}</b><span style="font-size:.75rem;color:var(--muted)">bấm để rút tiền</span></div><div>Tổng nhóm chứng khoán<b>${fmt((sv||0)+c)}</b></div></div>`;
   return plSum(cost||0,sv)+sub;
 }
 let detailKey=null;
@@ -818,7 +818,7 @@ function render(){
   const fl=v=>`<b class="${v<0?"out":"in"}">${v<0?"−":"+"}${fmt(Math.abs(v))}</b>`;
   const plHtml=`<h2 style="font-size:.95rem;margin:0 0 8px">Lãi/lỗ đầu tư</h2><div class="row"><div>Vàng${fl(gPL)}</div><div>Chứng khoán${fl(sPL)}</div><div>Tổng${fl(tPL)}</div></div><p class="sub" style="margin:8px 0 14px;font-size:.8rem">${tC?"Tổng "+(tPL<0?"lỗ ":"lãi ")+Math.abs(tPL/tC*100).toFixed(1)+"% trên vốn "+fmt(tC)+". ":""}Chỉ tính vàng đã có số chỉ và cổ phiếu đã có giá hiện tại.</p>`;
     {const PC={"Vàng":"#d4a017","Chứng khoán":"#2a7fbf","Tiền mặt TK chứng khoán":"#2a8f8f","Gửi tiết kiệm":"#8a63c9","Ngoại tệ":"#3aa66a"},FB=["#c2185b","#6d8a2f","#e07a3a","#5c6bc0"];
-  const ents=Object.entries(hold).filter(([c,v])=>v>0).sort((a,b)=>b[1]-a[1]),tp=ents.reduce((s,[c,v])=>s+v,0);
+  const ents=Object.entries(hold).filter(([c,v])=>v>0&&c!=="Tiền mặt TK chứng khoán").sort((a,b)=>b[1]-a[1]),tp=ents.reduce((s,[c,v])=>s+v,0);
   if(!tp){$("hold").innerHTML='<p class="empty">Chưa có khoản đầu tư. Chọn Đầu tư ở phần thêm giao dịch.</p>'}else{
     const plAll=INVS.pl,pc=plAll<0?"out":"in",sg=plAll<0?"−":"+";let off=25,fb=0;
     const cols=ents.map(([c])=>PC[c]||FB[(fb++)%FB.length]);
@@ -956,7 +956,7 @@ $("tkChips").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;$("tk
 $("stock").oninput=e=>{if(e.target.dataset.k||e.target.dataset.sqty)fmtIn(e.target)};
 $("stock").onchange=e=>{const i=e.target;if(i.dataset.sqty){const x=data.find(y=>String(y.id)===i.dataset.sqty);const v=num(i.value);if(x&&v>0){x.qty=v;if(x.px&&!x.divStock&&x.amt>0)x.amt=Math.round(v*x.px);save();render()}return}if(!i.dataset.k)return;const v=num(i.value);if(v)sp[i.dataset.k]={p:v,d:todayVN()};else delete sp[i.dataset.k];saveSp();render()};
 function twoTap(b,fn){if(b.dataset.arm){fn();return}b.dataset.arm="1";const t=b.textContent;b.textContent="Xóa?";setTimeout(()=>{b.dataset.arm="";b.textContent=t},3000)}
-function lotClick(e){const ed=e.target.closest("[data-edit]");if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest("[data-id]");if(!b)return;twoTap(b,()=>{delTx(b.dataset.id);save();render()})}
+function lotClick(e){if(e.target.closest("[data-tkcash]")){openInv("Tiền mặt TK chứng khoán");return}const ed=e.target.closest("[data-edit]");if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest("[data-id]");if(!b)return;twoTap(b,()=>{delTx(b.dataset.id);save();render()})}
 $("gold").oninput=e=>{if(e.target.dataset.gchi){const v=e.target.value.replace(/[^\d.,]/g,"");if(v!==e.target.value)e.target.value=v}};
 $("gold").onchange=e=>{const i=e.target;if(!i.dataset.gchi)return;const x=data.find(y=>String(y.id)===i.dataset.gchi);const c=parseFloat(String(i.value).replace(",","."));if(x&&c>0){x.chi=c;if(x.px)x.amt=Math.round(c*x.px);save();render()}};
 $("stock").onclick=$("gold").onclick=$("fx").onclick=lotClick;
