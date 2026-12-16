@@ -451,7 +451,8 @@ function accHtml(sv,cost){
   const D=data.filter(x=>x.t==="inv"&&x.cat==="Tiền mặt TK chứng khoán").reduce((s,x)=>s+sg(x),0);
   const F=data.filter(x=>x.fromAcc).reduce((s,x)=>s+x.amt,0);
   const c=D-F;
-  return plSum(cost||0,sv);
+  const sub=`<div class="row" style="margin-bottom:14px"><div>Tiền mặt TK chứng khoán<b>${fmt(c)}</b></div><div>Tổng nhóm chứng khoán<b>${fmt((sv||0)+c)}</b></div></div>`;
+  return plSum(cost||0,sv)+sub;
 }
 let detailKey=null;
 let snap={},stMemo={};
