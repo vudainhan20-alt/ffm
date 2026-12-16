@@ -240,6 +240,11 @@ button{font-family:inherit}
 #addTop::before,#addTop::after{content:"";position:absolute;left:50%;top:50%;background:currentColor;border-radius:2px;transform:translate(-50%,-50%)}
 #addTop::before{width:20px;height:2.5px}
 #addTop::after{width:2.5px;height:20px}
+/* giá tự động: chỉ hiển thị, không cho sửa */
+.apx-val{display:block;width:42%;font-size:1.05rem;font-weight:700;letter-spacing:-.01em}
+#gpView{display:none;margin:0 0 6px;font-size:1.5rem;font-weight:800;letter-spacing:-.03em}
+body.apx-gold #gp{display:none}
+body.apx-gold #gpView{display:block}
 /* chat */
 .ai-msg.user{background:var(--accent);color:var(--accent-ink)}
 .ai-bar #aiPrompt{background:var(--bar);border-color:transparent}
@@ -371,7 +376,7 @@ button{font-family:inherit}
   <div class="card" id="goldCard" hidden>
       <h2>Vàng (tính theo chỉ)</h2>
       <label class="sub" for="gp" style="margin:0 0 6px;display:block">Giá thu mua vàng hiện tại (₫/chỉ)</label>
-      <input id="gp" inputmode="numeric" autocomplete="off" style="margin-bottom:6px">
+      <input id="gp" inputmode="numeric" autocomplete="off" style="margin-bottom:6px"><div id="gpView" aria-live="polite"></div>
       <p class="sub" id="gpNote" style="margin:0 0 14px;font-size:.8rem"></p>
       <div id="gold"></div>
   </div>
@@ -566,7 +571,7 @@ function renderGoldLots(){
   $("goldLots").innerHTML=`<div class="sub" style="margin:10px 0 4px;font-size:.8rem">Từng lần mua. Sửa số chỉ hoặc số tiền ngay trong ô:</div>`+g.map(x=>`<div class="item" style="padding:6px 0;flex-wrap:wrap"><div class="m"><span>${x.date.split("-").reverse().join("/")}</span></div><input data-gchi="${x.id}" inputmode="decimal" value="${x.chi||""}" placeholder="chỉ" style="width:80px;margin:0;padding:8px" aria-label="Số chỉ"><input data-gamt="${x.id}" inputmode="numeric" value="${x.amt.toLocaleString("vi-VN")}" style="width:130px;margin:0;padding:8px" aria-label="Số tiền đã mua"><button class="del" data-edit="${x.id}" aria-label="Sửa">✎</button><button class="del" data-id="${x.id}" aria-label="Xóa lần mua">×</button></div>`).join("")+data.filter(x=>x.sell&&x.cat==="Vàng").map(x=>`<div class="sub" style="margin:4px 0;font-size:.8rem">${x.date.split("-").reverse().join("/")} · Bán ${Math.abs(x.chi)} chỉ · thu ${fmt(x.got)}</div>`).join("");
 }
 function renderGold(){
-  if(document.activeElement!==$("gp"))$("gp").value=gold.p.toLocaleString("vi-VN");
+  if(document.activeElement!==$("gp"))$("gp").value=gold.p.toLocaleString("vi-VN");$("gpView").textContent=gold.p.toLocaleString("vi-VN")+" ₫/chỉ";
   $("gpNote").textContent="Cập nhật ngày: "+(/\d/.test(gold.d||"")?gold.d:"chưa rõ, hãy nhập lại giá")+".";
   const g=data.filter(x=>x.t==="inv"&&x.cat==="Vàng");
   if(!g.length){$("gold").innerHTML='<p class="empty">Chưa có vàng. Chọn Đầu tư, nhóm Vàng, rồi nhập số chỉ và số tiền đã mua.</p>';return}
@@ -741,6 +746,71 @@ $("cat").onchange=updChi;
 try{const g=JSON.parse(localStorage.getItem("giavang")||"null");if(g&&g.p)gold={p:g.p,d:g.d}}catch(e){}
 $("gp").value=gold.p.toLocaleString("vi-VN");
 $("gp").oninput=e=>{const v=e.target.value.replace(/\D/g,"");e.target.value=v?Number(v).toLocaleString("vi-VN"):"";gold={p:Number(v)||0,d:new Date().toLocaleDateString("vi-VN",{day:"2-digit",month:"2-digit",year:"numeric"})};if(DB)pushDb();else try{localStorage.setItem("giavang",JSON.stringify(gold))}catch(err){}renderGold()};
+// ===== Giá tự động: vàng, ngoại tệ, cổ phiếu =====
+const APX={g:0,f:0,s:{},busy:false,ok:{}};
+const apxT=(pr,ms)=>Promise.race([pr,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
+const apxJ=(u,ms)=>apxT(fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),ms||9000);
+async function apxFirst(us){let e;for(const u of us){try{return await apxJ(u)}catch(x){e=x}}throw e}
+async function apxGold(){
+  const j=await apxFirst(["https://vang.today/api/prices"]);
+  const g=j&&j.prices&&(j.prices.SJL1L10||j.prices.SJC),b=g&&Number(g.buy);
+  if(!(b>5e7))throw new Error("gold");
+  gold={p:Math.round(b/10),d:todayVN()+" · SJC mua vào, tự động"};
+}
+async function apxFx(){
+  const j=await apxFirst(["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json","https://latest.currency-api.pages.dev/v1/currencies/usd.json"]);
+  const u=j&&j.usd,v=u&&Number(u.vnd);
+  if(!(v>1000))throw new Error("fx");
+  const codes=new Set([...Object.keys(FXR),...data.filter(x=>x.cur).map(x=>x.cur)]);let n=0;
+  codes.forEach(c=>{const r=Number(u[String(c).toLowerCase()]);if(r>0){sp[c]={p:Math.round((c==="USD"?v:v/r)*100)/100,d:todayVN()};n++}});
+  if(!n)throw new Error("fx");
+}
+async function apxStock(tk){
+  const px=c=>c<1000?c*1000:c;
+  try{
+    const j=await apxJ("https://apipubaws.tcbs.com.vn/stock-insight/v1/stock/bars-long-term?ticker="+encodeURIComponent(tk)+"&type=stock&resolution=D&to="+Math.floor(Date.now()/1000)+"&countBack=1");
+    const a=j&&j.data&&j.data.length&&Number(j.data[j.data.length-1].close);
+    if(a>0)return px(a);
+  }catch(e){}
+  const j=await apxJ("https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:"+encodeURIComponent(tk)+"&size=1");
+  const d=j&&j.data&&j.data[0],c=d&&Number(d.close||d.adClose);
+  if(!(c>0))throw new Error("stock");
+  return px(c);
+}
+function apxNote(card,txt){
+  const c=$(card);if(!c)return;let n=c.querySelector(".apx");
+  if(!n){n=document.createElement("p");n.className="sub apx";n.style.cssText="margin:-6px 0 10px;font-size:.78rem";const h=c.querySelector("h2");if(h)h.after(n);else c.prepend(n)}
+  n.textContent=txt;
+}
+async function autoPrices(){
+  if(APX.busy)return;APX.busy=true;
+  const now=Date.now(),FRESH=5*60000,hm=()=>new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
+  let changed=false;
+  if(now-APX.g>FRESH){APX.g=now;try{await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
+  if(now-APX.f>FRESH){APX.f=now;try{await apxFx();APX.ok.fx=hm();changed=true}catch(e){}}
+  const tks=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))].filter(k=>now-(APX.s[k]||0)>FRESH);
+  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const v=await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
+  APX.busy=false;
+  if(changed){saveSp();render()}
+  const all=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))];
+  const sOk=all.length>0&&all.every(k=>APX.ok["s:"+k]);
+  document.body.classList.toggle("apx-gold",!!APX.ok.gold);
+  document.body.classList.toggle("apx-fx",!!APX.ok.fx);
+  document.body.classList.toggle("apx-stock",sOk);
+  $("gp").readOnly=!!APX.ok.gold;apxLock();
+  apxNote("goldCard",APX.ok.gold?"Giá tự động (SJC mua vào), cập nhật lúc "+APX.ok.gold+".":"Chưa lấy được giá vàng tự động. Đang dùng giá ngày "+gold.d+".");
+  apxNote("fxCard",APX.ok.fx?"Tỷ giá thị trường tự động, cập nhật lúc "+APX.ok.fx+".":"Chưa lấy được tỷ giá tự động. Đang dùng giá đã lưu.");
+  apxNote("stockCard",all.length?(sOk?"Giá cổ phiếu tự động, cập nhật lúc "+hm()+".":"Chưa lấy được giá của một số mã. Mã nào lỗi vẫn dùng giá đã lưu."):"Giá cổ phiếu sẽ tự cập nhật khi bạn có mã đang nắm giữ.");
+}
+function apxLock(){
+  const b=document.body.classList;
+  if(b.contains("apx-stock"))document.querySelectorAll("#stock input[data-k]").forEach(i=>{if(i.dataset.lk)return;i.dataset.lk=1;i.hidden=true;i.tabIndex=-1;const v=document.createElement("b");v.className="apx-val";v.textContent=i.value?i.value+" ₫":"—";i.after(v)});
+  if(b.contains("apx-fx"))document.querySelectorAll("#fx input[data-fk]").forEach(i=>{i.hidden=true;i.tabIndex=-1});
+}
+["stock","fx"].forEach(id=>new MutationObserver(apxLock).observe($(id),{childList:true,subtree:true}));
+setTimeout(autoPrices,1500);setTimeout(autoPrices,7000);
+setInterval(()=>{if(!document.hidden)autoPrices()},5*60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoPrices()});
 $("assetPie").onclick=e=>{if(e.target.closest("[data-add]")){if(editId)$("cancelBtn").onclick();formOpen=true;setDm(false);setHist(false);fillCats();showPg("pgTx",1);return}if(e.target.closest("[data-debt]")){debtOpen=!debtOpen;render();return}if(e.target.closest("[data-cash]")){showPg("pgCash",1);render()}};
 {const fb=$("fundBox");$("fundSlot").appendChild(fb);fb.hidden=false;fb.style.cssText="margin:0";$("fundCalc").hidden=false}
 $("backHome2").onclick=()=>showPg("pgHome",-1);
