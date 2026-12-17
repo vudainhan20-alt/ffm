@@ -328,6 +328,8 @@ body.apx-gold #gpView{display:block}
 /* Biến động số dư: mở như trang riêng toàn màn hình */
 .ov.fullpg{align-items:stretch;justify-content:stretch;background:var(--bg)}
 .ov.fullpg .sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 12px) 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#mpOv{align-items:flex-start;justify-content:center;padding:0 12px}
+#mpOv .sheet{margin-top:calc(env(safe-area-inset-top,0px) + 64px);height:auto;max-height:70vh;max-height:70dvh;overflow:auto;border-radius:0 0 22px 22px;padding:14px 16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.25);width:100%;max-width:360px}
 </style>
 </head>
 <body>
@@ -2064,24 +2066,6 @@ setTimeout(()=>wkRun(false),4000);
 setInterval(()=>{wkRun(false);wkRunMonth(false);wkFillMissingAI()},5*60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRun(false)});
 
-/* Vuốt trái/phải để chuyển tháng (vuốt trái = tháng sau, vuốt phải = tháng trước) */
-(()=>{
-  const wrap=document.querySelector(".wrap");if(!wrap)return;
-  let sx=0,sy=0,st=0,ok=false;
-  const blocked=t=>t.closest("input,textarea,select,canvas,[contenteditable],details,.ov,.sheet");
-  const hScroll=el=>{while(el&&el!==wrap){if(el.scrollWidth>el.clientWidth+4){const o=getComputedStyle(el).overflowX;if(o==="auto"||o==="scroll")return true}el=el.parentElement}return false};
-  wrap.addEventListener("touchstart",e=>{
-    ok=e.touches.length===1&&!blocked(e.target)&&!hScroll(e.target);
-    if(!ok)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();
-  },{passive:true});
-  wrap.addEventListener("touchend",e=>{
-    if(!ok)return;ok=false;
-    const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;
-    if(Date.now()-st>700)return;
-    if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;
-    view.setMonth(view.getMonth()+(dx<0?1:-1));render();
-  },{passive:true});
-})();
 
 
 /* ===== Báo cáo tháng: tự tạo lúc 20:00 ngày cuối mỗi tháng, tổng hợp tháng đó ===== */
