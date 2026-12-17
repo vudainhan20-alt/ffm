@@ -324,6 +324,10 @@ body.apx-gold #gpView{display:block}
 #wkOv .wk-top #wkNotif{white-space:nowrap;margin:0;padding:8px 10px;min-height:0;font-size:.8rem}
 #wkOv .wk-top #wkClose{flex:none;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
 #wkOv .wk-list{margin-top:0}
+
+/* Biến động số dư: mở như trang riêng toàn màn hình */
+.ov.fullpg{align-items:stretch;justify-content:stretch;background:var(--bg)}
+.ov.fullpg .sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 12px) 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
 </style>
 </head>
 <body>
@@ -1715,6 +1719,8 @@ if (window.visualViewport) {
   visualViewport.addEventListener("scroll", fitAiToViewport);
 }
 $ai("aiOpen").addEventListener("click", () => { aiOv.hidden = false; fitAiToViewport(); aiPrompt.focus(); });
+aiPrompt.addEventListener("focus", () => { fitAiToViewport(); setTimeout(fitAiToViewport, 350); });
+aiPrompt.addEventListener("blur", () => setTimeout(fitAiToViewport, 350));
 aiPrompt.addEventListener("input", () => {
   aiPrompt.style.height = "auto";
   aiPrompt.style.height = Math.min(aiPrompt.scrollHeight, 160) + "px";
@@ -1858,6 +1864,7 @@ aiPrompt.addEventListener("keydown", e => {
 
 /* ===== Báo cáo hằng ngày: tự tạo lúc 16:00 mỗi ngày, mở lần đầu sau mốc đó ===== */
 const WK_KEY="baoCaoNgay", WK_LIST="baoCaoList";
+const WK_T0=Date.now();
 let wkBusy=false;
 const wkLoad=()=>{try{return JSON.parse(localStorage.getItem(WK_LIST)||"[]")||[]}catch(e){return []}};
 const wkDay=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
@@ -1956,7 +1963,7 @@ function wkRender(r){
     return `<div style="font-size:.82rem;color:var(--muted)">Ngày ${wkDmy(r.end)}${r.slot?" · lúc "+r.slot:""}</div>
       ${pr0.length?`<h3>Danh mục đang nắm giữ</h3>${rows}`:'<p class="wk-mute">Bạn chưa có mục đầu tư nào để theo dõi tin.</p>'}
       <h3>Tin tức tài chính và thị trường</h3>
-      ${r.ai?`<div class="wk-ai">${mdToHtml(r.ai)}</div>`:'<p class="wk-mute">Chưa lấy được tin. Báo cáo sẽ thử lại ở lần sau.</p>'}
+      ${r.ai?`<div class="wk-ai">${mdToHtml(r.ai)}</div>`:'<p class="wk-mute">Nhận xét AI đang được tạo và sẽ tự hiện khi xong.</p>'}
       <p class="wk-mute">Tạo lúc ${new Date(r.made).toLocaleString("vi-VN")}</p>`;
   }
   const nc=r.net>=0?"in":"out";
@@ -1976,7 +1983,7 @@ function wkRender(r){
     </div>
     <h3>Chi nhiều nhất</h3>
     ${r.top.length?r.top.map(([c,v])=>`<div class="wk-bar"><div><span>${esc(c)}</span><b>${fmt(v)}</b></div><i style="width:${Math.max(4,Math.round(v/mx*100))}%"></i></div>`).join(""):'<p class="wk-mute">Chưa có khoản chi.</p>'}
-    ${prBlock}${r.ai?`<h3>Nhận xét AI</h3><div class="wk-ai">${mdToHtml(r.ai)}</div>`:""}
+    ${prBlock}${r.ai?`<h3>Nhận xét AI</h3><div class="wk-ai">${mdToHtml(r.ai)}</div>`:'<h3>Nhận xét AI</h3><p class="wk-mute">Đang tạo nhận xét AI, sẽ tự hiện khi xong.</p>'}
     <p class="wk-mute">${r.count} giao dịch ${r.kind==="month"?"trong tháng":"từ lần báo cáo trước"} · tạo lúc ${new Date(r.made).toLocaleString("vi-VN")}</p>`;
 }
 let wkKind="day";
@@ -1997,13 +2004,45 @@ function wkOpenWith(key){
   $("wkOv").hidden=false;
 }
 $("wkTabs").addEventListener("click",e=>{const t=e.target.closest("[data-wk]");if(!t)return;wkKind=t.dataset.wk;wkOpenWith()});
+// Tự động điền nhận xét AI cho báo cáo chưa có; mỗi lần kiểm tra thử một báo cáo
+async function wkFillMissingAI(){
+  if(!aiBackend||wkBusy)return;
+  const list=wkLoad();
+  const r=list.find(x=>!x.ai&&x.made&&Date.now()-new Date(x.made).getTime()>60000);
+  if(!r)return;
+  wkBusy=true;
+  try{
+    const ai=await wkAI(r);
+    if(ai){
+      const cur=wkLoad();const t=cur.find(x=>x.key===r.key);
+      if(t){t.ai=ai;try{localStorage.setItem(WK_LIST,JSON.stringify(cur))}catch(e){}}
+      if(!$("wkOv").hidden)wkOpenWith(r.key);
+    }else{
+      const cur=wkLoad();const t=cur.find(x=>x.key===r.key);
+      if(t){t.made=new Date().toISOString();try{localStorage.setItem(WK_LIST,JSON.stringify(cur))}catch(e){}}
+    }
+  }finally{wkBusy=false}
+}
+async function wkRetryAI(key){
+  const list=wkLoad();const r=list.find(x=>x.key===key);if(!r)return;
+  $("wkBody").insertAdjacentHTML("afterbegin",'<p class="wk-mute" id="wkWait">Đang tạo nhận xét AI…</p>');
+  const ai=await wkAI(r);
+  const w=document.getElementById("wkWait");if(w)w.remove();
+  if(!ai){$("wkBody").insertAdjacentHTML("afterbegin",'<p class="wk-mute">Chưa kết nối được Gemini. Kiểm tra mạng rồi bấm lại.</p>');return}
+  r.ai=ai;
+  try{localStorage.setItem(WK_LIST,JSON.stringify(list))}catch(e){}
+  wkOpenWith(key);
+}
+$("wkBody").addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-retry]");if(b)wkRetryAI(b.dataset.retry)});
 async function wkRun(manual){
   if(wkBusy)return;
   const now=new Date(),due=wkDue(now);
   if(!due)return;
   const prev=wkSlotBefore(due),key=wkKeyOf(due);
   if(!manual){
-    if(localStorage.getItem(WK_KEY)===key||!data.length)return;
+    if(!data.length)return;
+    if(!aiBackend&&Date.now()-WK_T0<120000)return;
+    if(wkLoad().some(x=>x.key===key))return;
   }
   wkBusy=true;
   try{
@@ -2022,7 +2061,7 @@ $("wkOpen").onclick=()=>{wkKind="day";wkOpenWith();if(!wkLoad().some(x=>x.kind!=
 $("wkClose").onclick=()=>{$("wkOv").hidden=true};
 $("wkOv").addEventListener("click",e=>{if(e.target===$("wkOv"))$("wkOv").hidden=true});
 setTimeout(()=>wkRun(false),4000);
-setInterval(()=>wkRun(false),30*60000);
+setInterval(()=>{wkRun(false);wkRunMonth(false);wkFillMissingAI()},5*60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRun(false)});
 
 /* Vuốt trái/phải để chuyển tháng (vuốt trái = tháng sau, vuốt phải = tháng trước) */
@@ -2056,7 +2095,11 @@ async function wkRunMonth(manual){
   const last=new Date(due.getFullYear(),due.getMonth()+1,0);
   const first=new Date(due.getFullYear(),due.getMonth(),1);
   const key="M"+wkDay(last).slice(0,7).replace("-","");
-  if(!manual){if(localStorage.getItem(WK_MKEY)===key||!data.length)return}
+  if(!manual){
+    if(!data.length)return;
+    if(!aiBackend&&Date.now()-WK_T0<120000)return;
+    if(wkLoad().some(x=>x.key===key))return;
+  }
   wkBusy=true;
   try{
     const r=wkBuild(last,wkDay(first));
@@ -2071,7 +2114,7 @@ async function wkRunMonth(manual){
   }finally{wkBusy=false}
 }
 setTimeout(()=>wkRunMonth(false),6000);
-setInterval(()=>wkRunMonth(false),30*60000);
+
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRunMonth(false)});
 
 /* ===== Thông báo biến động số dư khi có thay đổi ===== */
@@ -2121,6 +2164,17 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
       sdSnap=null;paint();
     };
     cash.insertAdjacentElement("afterend",b);
+    const ovEl=cash.closest(".ov");
+    if(ovEl&&!ovEl.dataset.pg){
+      ovEl.dataset.pg="1";ovEl.classList.add("fullpg");
+      const sh=ovEl.querySelector(".sheet");
+      if(sh&&!document.getElementById("bellBack")){
+        const back=document.createElement("button");back.type="button";back.id="bellBack";back.className="chip";
+        back.textContent="← Quay lại";back.style.cssText="margin:0 0 12px";
+        back.onclick=()=>{ovEl.hidden=true};
+        sh.insertAdjacentElement("afterbegin",back);
+      }
+    }
   };
   bell.addEventListener("click",()=>setTimeout(addToggle,0));
 })();
