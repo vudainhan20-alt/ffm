@@ -350,6 +350,36 @@ body.apx-gold #gpView{display:block}
 #aiOv #aiMessages:empty{display:none}
 #aiOv .ai-composer{flex:none}
 #aiOv .ai-note{flex:none;font-size:.66rem;text-align:center;margin:6px 0 0;color:var(--muted)}
+/* Ô nhập và nút gửi nằm cùng hàng; nút gửi ở mép phải */
+#aiOv .ai-composer{flex:none;display:flex;flex-direction:row;align-items:flex-end;gap:8px;padding:8px 8px 8px 16px}
+#aiOv .ai-composer #aiPrompt{flex:1 1 auto;width:0;min-width:0;min-height:38px;height:38px;max-height:144px;margin:0;padding:8px 0;align-self:center;overflow-y:auto}
+#aiOv .ai-tools{display:flex;flex:none;align-items:center;justify-content:flex-end;width:auto;margin:0}
+#aiOv .ai-tools #aiSend{margin:0 0 0 auto;flex:none;align-self:flex-end}
+
+/* Nguồn Google Search và liên kết kiểm chứng trong câu trả lời Gemini */
+.ai-sources{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font: .82rem/1.45 var(--font,system-ui,sans-serif);overflow-wrap:anywhere}
+.ai-sources>b{display:block;margin-bottom:6px;color:var(--muted)}
+.ai-sources ol{margin:0;padding-left:20px}
+.ai-sources li{margin:5px 0}
+.ai-sources a{color:var(--in);text-decoration:underline;text-underline-offset:2px}
+.ai-search-widget{margin-top:10px;overflow:hidden;border-radius:10px}
+.ai-search-widget iframe{display:block;max-width:100%}
+
+
+/* FIX: ô nhập và nút gửi luôn nằm trên cùng một hàng, nút ở mép phải */
+#aiOv .ai-sheet .ai-composer{
+  display:flex !important; flex-direction:row !important; align-items:flex-end !important;
+  justify-content:space-between !important; gap:10px !important; width:100%; box-sizing:border-box;
+}
+#aiOv .ai-sheet .ai-composer #aiPrompt{
+  display:block; flex:1 1 0% !important; width:1px !important; min-width:0 !important;
+  box-sizing:border-box; margin:0 !important;
+}
+#aiOv .ai-sheet .ai-composer #aiSend{
+  display:flex !important; flex:0 0 42px !important; width:42px !important; min-width:42px !important;
+  height:42px !important; min-height:42px !important; margin:0 !important; padding:0 !important;
+  align-items:center !important; justify-content:center !important; order:2; border-radius:50% !important;
+}
 </style>
 </head>
 <body>
@@ -417,9 +447,7 @@ body.apx-gold #gpView{display:block}
       <div id="aiMessages" aria-live="polite"></div>
       <div class="ai-composer">
         <textarea rows="1" id="aiPrompt" placeholder="Nhập câu hỏi…"></textarea>
-        <div class="ai-tools">
-          <button class="add" id="aiSend" aria-label="Gửi câu hỏi">↑</button>
-        </div>
+        <button class="add" id="aiSend" type="button" aria-label="Gửi câu hỏi">↑</button>
       </div>
       <p class="ai-note">Khi hỏi, app gửi số liệu tổng hợp và tối đa 25 giao dịch gần nhất lên Gemini. Không gửi mật khẩu.</p>
     </div>
@@ -1644,11 +1672,16 @@ let aiBackend = null, aiHistory = [], aiBusy = false, lastContextHash = "";
 const AI_MODELS = [        // chỉ dùng model không bắt buộc bật thanh toán
   "gemini-4-hydrogen",
   "gemini-3.8-flash",
-  "gemini-3.6-flash",       // dự phòng
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"   // dự phòng cuối
 ];
-const AI_SYSTEM = "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời ngắn gọn, rõ ràng, đi thẳng vào trọng tâm bằng gạch đầu dòng khi cần. Không tự nhận là chuyên gia tư vấn đầu tư. Không yêu cầu mật khẩu hay mã OTP.";
+const AI_SYSTEM = `Bạn là Trợ lý phân tích tài chính và tra cứu thông tin của ứng dụng FFM, luôn trả lời bằng tiếng Việt rõ ràng.
+ƯU TIÊN SỐ 1 — TÀI CHÍNH VĨ MÔ: Khi phù hợp, phân tích bối cảnh Việt Nam và quốc tế gồm tăng trưởng GDP, lạm phát/CPI, chính sách tiền tệ và lãi suất, tỷ giá USD/VND, thanh khoản/hệ thống ngân hàng, tín dụng, chính sách tài khóa, giá vàng, hàng hóa, dòng vốn và thị trường chứng khoán. Giải thích cơ chế truyền dẫn và tác động có thể có đến Việt Nam, hộ gia đình và danh mục của người dùng.
+ƯU TIÊN SỐ 2 — TÀI CHÍNH CÁ NHÂN: Phải đọc và phân tích dữ liệu FFM được cung cấp: thu nhập, chi tiêu, dòng tiền, số dư tiền mặt, tài sản, vàng, cổ phiếu, khoản đầu tư, nợ và giao dịch gần đây. Tính toán minh bạch; nêu rõ kỳ dữ liệu, giả định, số liệu thiếu và giới hạn. Không tự suy diễn dữ liệu chưa có.
+ƯU TIÊN SỐ 3 — TRA CỨU CHUNG: Vẫn có thể trả lời các câu hỏi kiến thức, công nghệ, đời sống, địa lý, lịch sử và chủ đề chung khác. Với thông tin mới, sự kiện hiện tại, giá cả, tỷ giá, chính sách, tin tức hoặc câu hỏi người dùng yêu cầu tìm kiếm, hãy chủ động dùng Google Search. Với câu hỏi trực tiếp về giá/thị trường hiện tại, không được trả lời bằng trí nhớ nếu không có kết quả web và nguồn xác thực trong lượt này.
+NGUỒN: Ưu tiên nguồn sơ cấp/chính thức (NHNN, GSO/Cục Thống kê, Bộ Tài chính, Bộ Công Thương, HOSE, HNX, doanh nghiệp, ngân hàng trung ương, IMF, World Bank, OECD), sau đó mới đến báo chí uy tín. Nêu ngày công bố/ngày dữ liệu và đường dẫn nguồn khi có. Phân biệt dữ kiện, dự báo và nhận định; nếu nguồn mâu thuẫn hãy nói rõ. Không bịa số liệu, trích dẫn, nguồn hoặc thời điểm. Nếu tìm kiếm không trả nguồn phù hợp, nói rõ.
+CÁCH TRÌNH BÀY: Trả lời trực tiếp; với phân tích vĩ mô dùng cấu trúc Bối cảnh → Dữ liệu mới → Cơ chế tác động → Kịch bản/rủi ro → Ảnh hưởng đến tài chính gia đình/danh mục → Kết luận. Ghi rõ mức độ chắc chắn và không biến nhận định thành sự thật.
+AN TOÀN: Không tự ý sửa/xóa giao dịch hay dữ liệu Firestore. Không yêu cầu mật khẩu, OTP, khóa bí mật. Không tự nhận là cố vấn đầu tư hoặc đưa cam kết lợi nhuận.`;
 const aiBlockedUntil = {}; // model đang tạm nghỉ sau khi lỗi
 
 // Đổi Markdown cơ bản sang HTML (đã chặn mã HTML từ nội dung)
@@ -1763,14 +1796,50 @@ function withTimeout(promise, ms) {
   });
 }
 
-async function streamReply(modelName, messageToSend, waitEl) {
+function renderAiGrounding(el, metadata) {
+  if (!metadata) return;
+  const sources = metadata.groundingChunks || [];
+  const valid = sources.map(x => x.web).filter(x => x && x.uri);
+  if (valid.length) {
+    const box = document.createElement("section");
+    box.className = "ai-sources";
+    const heading = document.createElement("b");
+    heading.textContent = "Nguồn tham khảo trên web";
+    box.appendChild(heading);
+    const list = document.createElement("ol");
+    valid.forEach(src => {
+      const li = document.createElement("li");
+      const a = document.createElement("a");
+      a.href = src.uri; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.textContent = src.title || src.uri;
+      li.appendChild(a); list.appendChild(li);
+    });
+    box.appendChild(list); el.appendChild(box);
+  }
+  // Google yêu cầu hiển thị searchEntryPoint khi phản hồi có trường này.
+  const rendered = metadata.searchEntryPoint?.renderedContent;
+  if (rendered) {
+    const wrap = document.createElement("div");
+    wrap.className = "ai-search-widget";
+    const frame = document.createElement("iframe");
+    frame.title = "Google Search suggestions";
+    frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+    frame.referrerPolicy = "no-referrer";
+    frame.style.cssText = "width:100%;min-height:70px;border:0;border-radius:10px;background:transparent";
+    frame.srcdoc = rendered;
+    wrap.appendChild(frame); el.appendChild(wrap);
+  }
+}
+
+async function streamReply(modelName, messageToSend, waitEl, useSearch = true, requireGrounding = false) {
   const model = getGenerativeModel(aiBackend, {
     model: modelName,
-    generationConfig: { thinkingConfig: { thinkingLevel: "LOW" }, maxOutputTokens: 8192 },
-    systemInstruction: AI_SYSTEM
+    generationConfig: { thinkingConfig: { thinkingLevel: "MEDIUM" }, maxOutputTokens: 8192 },
+    systemInstruction: AI_SYSTEM,
+    ...(useSearch ? { tools: [{ googleSearch: {} }] } : {})
   });
   const chat = model.startChat({ history: [...aiHistory] });
-  const streamRes = await withTimeout(chat.sendMessageStream(messageToSend), 30000);
+  const streamRes = await withTimeout(chat.sendMessageStream(messageToSend), 45000);
   streamRes.response.catch(() => {});
   let fullText = "";
   for await (const chunk of streamRes.stream) {
@@ -1781,7 +1850,15 @@ async function streamReply(modelName, messageToSend, waitEl) {
       aiMessages.scrollTop = aiMessages.scrollHeight;
     }
   }
-  if (!fullText) fullText = (await streamRes.response).text() || "";
+  const finalResponse = await streamRes.response;
+  if (!fullText) fullText = finalResponse.text() || "";
+  const metadata = finalResponse.candidates?.[0]?.groundingMetadata || null;
+  // Lưu metadata để render SAU KHI sendAi cập nhật nội dung trả lời.
+  // Nếu render ngay trong streamReply, sendAi sẽ ghi đè innerHTML và làm mất nguồn.
+  waitEl._groundingMetadata = metadata;
+  if (requireGrounding && !(metadata?.groundingChunks || []).some(x => x.web?.uri)) {
+    throw new Error("NO_GROUNDING: Gemini không trả về nguồn Google Search. Không thể xác nhận dữ liệu thị trường mới.");
+  }
   return fullText.trim();
 }
 
@@ -1793,30 +1870,47 @@ function aiCooldown(msg) {
   return 0;
 }
 
-async function askWithFallback(messageToSend, waitEl) {
+async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
   let candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
   if (!candidates.length) candidates = AI_MODELS;
   let lastErr = new Error("Các model đều trả về nội dung rỗng.");
   for (const name of candidates) {
-    waitEl.textContent = "Đang hỏi " + name + "…";
+    waitEl.textContent = "Đang hỏi " + name + (requireSearch ? " và kiểm tra nguồn thị trường…" : "…");
     try {
-      const text = await streamReply(name, messageToSend, waitEl);
+      // Với câu hỏi cần dữ liệu mới: tuyệt đối không hạ cấp sang lượt gọi không có Google Search.
+      // Với câu hỏi thông thường: vẫn có thể dự phòng không Search nếu công cụ tìm kiếm lỗi.
+      let text;
+      try {
+        text = await streamReply(name, messageToSend, waitEl, true, requireSearch);
+      } catch (e) {
+        const msg = String(e?.message || e);
+        if (requireSearch || navigator.onLine === false || aiCooldown(msg)) throw e;
+        text = await streamReply(name, messageToSend, waitEl, false, false);
+      }
       if (!text) continue;
       aiHistory.push(
         { role: "user", parts: [{ text: messageToSend }] },
         { role: "model", parts: [{ text }] }
       );
-      setAiStatus("Đang trả lời bằng " + name);
+      setAiStatus("Đang trả lời bằng " + name + (waitEl._groundingMetadata ? " · Có nguồn web" : ""));
       return text;
     } catch (err) {
       console.warn("Model lỗi:", name, err);
       lastErr = err;
       if (navigator.onLine === false) break;
-      const wait = aiCooldown(String(err?.message || err));
+      const msg = String(err?.message || err);
+      const wait = aiCooldown(msg);
       if (wait) aiBlockedUntil[name] = Date.now() + wait;
     }
   }
+  if (requireSearch && /NO_GROUNDING/.test(String(lastErr?.message || lastErr))) {
+    throw new Error("Gemini chưa lấy được nguồn web xác thực cho câu hỏi thị trường. App đã không dùng câu trả lời cũ để thay thế. Hãy thử lại sau; nếu tiếp tục xảy ra, cần kiểm tra Firebase AI Logic/App Check và quyền Google Search grounding.");
+  }
   throw lastErr;
+}
+
+function aiNeedsLiveMarketSearch(prompt) {
+  return /(giá\s*(vàng|vàng\s*sjc|vàng\s*nhẫn|cổ\s*phiếu|bitcoin|usd|đô|dầu)|thị\s*trường|chứng\s*khoán|vn-?index|vn30|hose|hnx|upcom|tỷ\s*giá|lãi\s*suất|lạm\s*phát|cpi|gdp|tin\s*(mới|tức)|hôm\s*nay|hiện\s*tại|mới\s*nhất|cập\s*nhật|phiên\s*(nay|hôm nay)|thanh\s*khoản|dòng\s*tiền|ngân\s*hàng\s*nhà\s*nước)/i.test(prompt);
 }
 
 async function sendAi() {
@@ -1838,19 +1932,26 @@ async function sendAi() {
   const wait = addAiMessage("Đang kết nối Gemini…", "bot");
 
   try {
-    const asksFinance = /tài chính|thu chi|chi tiêu|thu nhập|ngân sách|nợ|đầu tư|tài sản|giao dịch|tiết kiệm|dòng tiền|vàng|cổ phiếu|chứng khoán|phân tích|kiểm tra/i.test(prompt);
-    let messageToSend = prompt;
-    if (asksFinance) {
-      const financialContext = window.ffmGetAiContext();
-      if (financialContext !== lastContextHash) {
-        lastContextHash = financialContext;
-        messageToSend = "DỮ LIỆU TÀI CHÍNH HIỆN TẠI (VND):\n" + financialContext + "\n\nCÂU HỎI: " + prompt;
-      } else {
-        messageToSend = "(Dùng lại dữ liệu tài chính đã gửi ở lượt trước)\nCÂU HỎI: " + prompt;
-      }
-    }
+    // Gửi bản tóm tắt FFM ở mọi lượt để Gemini có thể tự liên hệ câu hỏi vĩ mô/chung
+    // với tình hình tài chính gia đình; không gửi toàn bộ lịch sử giao dịch.
+    const financialContext = window.ffmGetAiContext();
+    lastContextHash = financialContext;
+    const needLiveSearch = aiNeedsLiveMarketSearch(prompt);
+    const searchInstruction = needLiveSearch
+      ? "\nBẮT BUỘC TRA CỨU WEB NGAY TRONG LƯỢT NÀY bằng Google Search. Chỉ đưa số liệu thị trường mới nếu có groundingMetadata và nguồn web; ghi ngày/giờ cập nhật, đơn vị và nguồn. Nếu không tìm được nguồn, hãy báo không lấy được dữ liệu trực tuyến, tuyệt đối không đoán hoặc dùng kiến thức cũ."
+      : "";
+    const messageToSend = "THỜI ĐIỂM HIỆN TẠI: " + new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) +
+      "\nDỮ LIỆU TÀI CHÍNH TÓM TẮT TỪ FFM (VND, chỉ dùng để phân tích riêng khi liên quan; không tiết lộ lại nếu câu hỏi không cần):\n" +
+      financialContext + "\n\nYÊU CẦU NGƯỜI DÙNG: " + prompt + searchInstruction;
 
-    wait.innerHTML = mdToHtml(await askWithFallback(messageToSend, wait));
+    const answer = await askWithFallback(messageToSend, wait, needLiveSearch);
+    wait.innerHTML = mdToHtml(answer);
+    if (wait._groundingMetadata) renderAiGrounding(wait, wait._groundingMetadata);
+    else if (needLiveSearch) {
+      const note = document.createElement("p");
+      note.textContent = "Lưu ý: lượt trả lời này chưa có nguồn web xác thực.";
+      wait.appendChild(note);
+    }
   } catch (err) {
     console.error("Gemini request error:", err);
     lastContextHash = "";
