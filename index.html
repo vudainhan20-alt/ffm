@@ -302,6 +302,19 @@ body.apx-gold #gpView{display:block}
 #mpOv .sheet{height:auto;max-height:80vh;max-height:80dvh;overflow:auto;padding-top:16px;border-radius:22px 22px 0 0}
 #mpOv .mp-yr button{flex:none;display:flex;justify-content:center;align-items:center;min-height:0;width:36px;height:36px;padding:0;font-weight:400}
 #mpOv .mp-grid button{flex:none;display:block;min-height:0;padding:12px 0;font-weight:500;text-align:center}
+/* Báo cáo: toàn màn hình, tab Ngày/Tháng */
+#wkOv .sheet.wk-sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 12px) 18px calc(env(safe-area-inset-bottom,0px) + 16px)}
+#wkOv .wk-sheet .hd{position:sticky;top:0;background:var(--bg);z-index:2;padding-bottom:10px}
+.wk-tabs{display:flex;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:4px;margin:4px 0 14px}
+.wk-tabs button{flex:1;display:block;min-height:0;padding:9px 0;border:0;border-radius:10px;background:transparent;color:var(--muted);font-weight:600;font-size:.95rem;cursor:pointer}
+.wk-tabs button.on{background:var(--ink);color:var(--bg)}
+#wkOv .wk-net{border-radius:18px;padding:18px}
+#wkOv .wk-net b{font-size:2rem}
+#wkOv .wk-foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 0}
+.wk-list{display:flex;gap:8px;overflow-x:auto;padding:2px 0 12px;scrollbar-width:none}
+.wk-list::-webkit-scrollbar{display:none}
+.wk-list button{flex:none;min-height:0;display:block;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.84rem;font-weight:500;white-space:nowrap;cursor:pointer}
+.wk-list button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 </style>
 </head>
 <body>
@@ -346,8 +359,10 @@ body.apx-gold #gpView{display:block}
   <div class="ov" id="wkOv" hidden>
     <div class="sheet wk-sheet" role="dialog" aria-modal="true" aria-label="Báo cáo hằng ngày">
       <div class="hd"><b>📊 Báo cáo hằng ngày</b><button class="theme" id="wkClose" aria-label="Đóng">✕</button></div>
+      <div class="wk-tabs" id="wkTabs" role="tablist"><button type="button" data-wk="day" class="on">Ngày</button><button type="button" data-wk="month">Tháng</button></div>
+      <div class="wk-list" id="wkPick" role="listbox"></div>
       <div id="wkBody"></div>
-      <div class="wk-foot"><select id="wkPick" aria-label="Chọn báo cáo"></select><button class="chip" id="wkNotif" type="button" hidden>Bật thông báo</button></div>
+      <div class="wk-foot"><button class="chip" id="wkNotif" type="button" hidden>Bật thông báo</button></div>
     </div>
   </div>
   <div class="ov" id="aiOv" hidden>
@@ -1916,7 +1931,7 @@ async function wkAI(r){
 }
 function wkNotify(r){
   if(!("Notification" in window)||Notification.permission!=="granted")return;
-  try{new Notification(r.kind==="month"?"Báo cáo tài chính tháng":"Tin tức thị trường và danh mục",{body:r.kind==="month"?"Thu "+fmt(r.inc)+" · Chi "+fmt(r.exp)+" · "+(r.net>=0?"còn dư ":"âm ")+fmt(Math.abs(r.net)):"Báo cáo lúc "+(r.slot||"")+" đã có tin mới"})}catch(e){}
+  try{const n=new Notification(r.kind==="month"?"Báo cáo tài chính tháng":"Tin tức thị trường và danh mục",{body:r.kind==="month"?"Thu "+fmt(r.inc)+" · Chi "+fmt(r.exp)+" · "+(r.net>=0?"còn dư ":"âm ")+fmt(Math.abs(r.net)):"Báo cáo lúc "+(r.slot||"")+" đã có tin mới"});n.onclick=()=>{window.focus();wkOpenWith(r.key)}}catch(e){}
 }
 function wkRender(r){
   const mx=Math.max(1,...r.top.map(t=>t[1]));
@@ -1953,19 +1968,24 @@ function wkRender(r){
     ${prBlock}${r.ai?`<h3>Nhận xét AI</h3><div class="wk-ai">${mdToHtml(r.ai)}</div>`:""}
     <p class="wk-mute">${r.count} giao dịch ${r.kind==="month"?"trong tháng":"từ lần báo cáo trước"} · tạo lúc ${new Date(r.made).toLocaleString("vi-VN")}</p>`;
 }
+let wkKind="day";
 function wkOpenWith(key){
   const list=wkLoad();
+  if(key){const f=list.find(x=>x.key===key);if(f)wkKind=f.kind==="month"?"month":"day"}
+  const isM=x=>x.kind==="month";
+  const items=list.filter(x=>wkKind==="month"?isM(x):!isM(x));
   const pick=$("wkPick");
-  pick.innerHTML=list.map(x=>`<option value="${x.key}">${x.kind==="month"?"Tháng "+x.title:wkDmy(x.end)+(x.slot?" "+x.slot:"")}</option>`).join("");
-  const rep=list.find(x=>x.key===(key||(list[0]&&list[0].key)));
-  $("wkBody").innerHTML=rep?wkRender(rep):'<p class="wk-mute">Chưa có báo cáo nào. Báo cáo tự tạo mỗi ngày lúc 16:00.</p>';
-  pick.onchange=()=>wkOpenWith(pick.value);
-  if(rep&&pick.value!==rep.key)pick.value=rep.key;
+  const rep=items.find(x=>x.key===key)||items[0];
+  pick.innerHTML=items.length?items.map(x=>`<button type="button" data-k="${x.key}" class="${rep&&rep.key===x.key?"on":""}">${isM(x)?"Tháng "+x.title:wkDmy(x.end)+(x.slot?" · "+x.slot:"")}</button>`).join(""):'<span class="wk-mute">Chưa có báo cáo</span>';
+  $("wkBody").innerHTML=rep?wkRender(rep):`<p class="wk-mute">${wkKind==="month"?"Chưa có báo cáo tháng. Báo cáo tự tạo lúc 20:00 ngày cuối mỗi tháng.":"Chưa có báo cáo ngày. Báo cáo tự tạo lúc 10:00 và 14:00, thứ Hai đến thứ Sáu."}</p>`;
+  document.querySelectorAll("#wkTabs [data-wk]").forEach(t=>t.classList.toggle("on",t.dataset.wk===wkKind));
+  pick.onclick=e=>{const btn=e.target.closest("[data-k]");if(btn)wkOpenWith(btn.dataset.k)};
   const nb=$("wkNotif");
   nb.hidden=!("Notification" in window)||Notification.permission==="granted";
   nb.onclick=()=>{Notification.requestPermission().then(()=>{nb.hidden=Notification.permission==="granted"})};
   $("wkOv").hidden=false;
 }
+$("wkTabs").addEventListener("click",e=>{const t=e.target.closest("[data-wk]");if(!t)return;wkKind=t.dataset.wk;wkOpenWith()});
 async function wkRun(manual){
   if(wkBusy)return;
   const now=new Date(),due=wkDue(now);
@@ -1987,7 +2007,7 @@ async function wkRun(manual){
     else wkOpenWith(key);
   }finally{wkBusy=false}
 }
-$("wkOpen").onclick=()=>{wkOpenWith();if(!wkLoad().length)wkRun(true)};
+$("wkOpen").onclick=()=>{wkKind="day";wkOpenWith();if(!wkLoad().some(x=>x.kind!=="month"))wkRun(true)};
 $("wkClose").onclick=()=>{$("wkOv").hidden=true};
 $("wkOv").addEventListener("click",e=>{if(e.target===$("wkOv"))$("wkOv").hidden=true});
 setTimeout(()=>wkRun(false),4000);
@@ -2042,6 +2062,57 @@ async function wkRunMonth(manual){
 setTimeout(()=>wkRunMonth(false),6000);
 setInterval(()=>wkRunMonth(false),30*60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRunMonth(false)});
+
+/* ===== Thông báo biến động số dư khi có thay đổi ===== */
+const SD_KEY="thongBaoSoDu";
+const sdOn=()=>{try{return localStorage.getItem(SD_KEY)==="1"}catch(e){return false}};
+let sdSnap=null;
+// Dòng tiền của từng giao dịch: so với lần kiểm tra trước để biết số dư đổi bao nhiêu
+const sdFlows=()=>{const m={};data.forEach(x=>{m[x.id]={f:flow(x),n:x.note||x.cat||""}});return m};
+function sdCheck(){
+  if(!data)return;
+  const now=sdFlows();
+  if(!sdSnap){sdSnap=now;return}
+  const ids=new Set([...Object.keys(now),...Object.keys(sdSnap)]);
+  let delta=0,changed=0;const names=[];
+  ids.forEach(id=>{
+    const a=sdSnap[id]?sdSnap[id].f:0,b=now[id]?now[id].f:0;
+    if(a!==b){changed++;delta+=b-a;const it=now[id]||sdSnap[id];if(names.length<2&&it.n)names.push(it.n)}
+  });
+  sdSnap=now;
+  // Dữ liệu vừa tải lại từ đám mây làm đổi quá nhiều dòng: không báo, tránh thông báo hàng loạt
+  if(changed===0||changed>50)return;
+  if(delta!==0&&sdOn()&&"Notification" in window&&Notification.permission==="granted"){
+    try{new Notification("Số dư thay đổi",{body:(delta>0?"+":"−")+fmt(Math.abs(delta))+(names.length?" · "+names.join(", "):"")})}catch(e){}
+  }
+}
+setInterval(sdCheck,5000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()});
+// Nút bật/tắt trong bảng thông báo (chuông)
+(()=>{
+  const bell=document.getElementById("bell");if(!bell)return;
+  const addToggle=()=>{
+    const cash=document.getElementById("bellCash");
+    if(!cash||document.getElementById("sdToggle"))return;
+    const b=document.createElement("button");
+    b.type="button";b.id="sdToggle";b.className="chip";
+    b.style.cssText="display:block;width:100%;margin:10px 0 4px";
+    const paint=()=>{b.textContent=sdOn()?"🔔 Đang bật: thông báo khi số dư thay đổi":"🔕 Bật thông báo khi số dư thay đổi"};
+    paint();
+    b.onclick=async()=>{
+      if(sdOn()){try{localStorage.setItem(SD_KEY,"0")}catch(e){}paint();return}
+      if(!("Notification" in window)){b.textContent="Trình duyệt không hỗ trợ thông báo";return}
+      if(Notification.permission!=="granted"){
+        const r=await Notification.requestPermission();
+        if(r!=="granted"){b.textContent="Chưa được cấp quyền thông báo trên thiết bị này";return}
+      }
+      try{localStorage.setItem(SD_KEY,"1")}catch(e){}
+      sdSnap=null;paint();
+    };
+    cash.insertAdjacentElement("afterend",b);
+  };
+  bell.addEventListener("click",()=>setTimeout(addToggle,0));
+})();
 </script>
 </body>
 </html>
