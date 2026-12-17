@@ -315,6 +315,15 @@ body.apx-gold #gpView{display:block}
 .wk-list::-webkit-scrollbar{display:none}
 .wk-list button{flex:none;min-height:0;display:block;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:.84rem;font-weight:500;white-space:nowrap;cursor:pointer}
 .wk-list button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* Báo cáo: thanh trên cùng gồm tab Ngày/Tháng, nút bật thông báo và đóng; mở như một trang riêng */
+#wkOv{z-index:60;align-items:stretch;justify-content:stretch;background:var(--bg)}
+#wkOv .sheet.wk-sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 10px) 16px calc(env(safe-area-inset-bottom,0px) + 24px)}
+#wkOv .wk-top{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:8px;background:var(--bg);padding:0 0 10px}
+#wkOv .wk-top .wk-tabs{flex:1;margin:0}
+#wkOv .wk-top #wkNotif{white-space:nowrap;margin:0;padding:8px 10px;min-height:0;font-size:.8rem}
+#wkOv .wk-top #wkClose{flex:none;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center}
+#wkOv .wk-list{margin-top:0}
 </style>
 </head>
 <body>
@@ -357,12 +366,14 @@ body.apx-gold #gpView{display:block}
     </div>
   </div>
   <div class="ov" id="wkOv" hidden>
-    <div class="sheet wk-sheet" role="dialog" aria-modal="true" aria-label="Báo cáo hằng ngày">
-      <div class="hd"><b>📊 Báo cáo hằng ngày</b><button class="theme" id="wkClose" aria-label="Đóng">✕</button></div>
-      <div class="wk-tabs" id="wkTabs" role="tablist"><button type="button" data-wk="day" class="on">Ngày</button><button type="button" data-wk="month">Tháng</button></div>
+    <div class="sheet wk-sheet" role="dialog" aria-modal="true" aria-label="Báo cáo">
+      <div class="wk-top">
+        <div class="wk-tabs" id="wkTabs" role="tablist"><button type="button" data-wk="day" class="on">Ngày</button><button type="button" data-wk="month">Tháng</button></div>
+        <button class="chip" id="wkNotif" type="button" hidden>🔔 Bật</button>
+        <button class="theme" id="wkClose" aria-label="Đóng">✕</button>
+      </div>
       <div class="wk-list" id="wkPick" role="listbox"></div>
       <div id="wkBody"></div>
-      <div class="wk-foot"><button class="chip" id="wkNotif" type="button" hidden>Bật thông báo</button></div>
     </div>
   </div>
   <div class="ov" id="aiOv" hidden>
