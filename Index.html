@@ -350,10 +350,11 @@ body.apx-gold #gpView{display:block}
 #aiOv #aiMessages:empty{display:none}
 #aiOv .ai-composer{flex:none}
 #aiOv .ai-note{flex:none;font-size:.66rem;text-align:center;margin:6px 0 0;color:var(--muted)}
-#aiOv .ai-composer{flex:none;display:flex;flex-direction:column;gap:4px}
-#aiOv .ai-composer #aiPrompt{width:100%;margin:0}
-#aiOv .ai-tools{display:flex;justify-content:flex-end;align-items:center;width:100%}
-#aiOv .ai-tools #aiSend{margin-left:auto;flex:none}
+/* Ô nhập và nút gửi nằm cùng hàng; nút gửi ở mép phải */
+#aiOv .ai-composer{flex:none;display:flex;flex-direction:row;align-items:flex-end;gap:8px;padding:8px 8px 8px 16px}
+#aiOv .ai-composer #aiPrompt{flex:1 1 auto;width:0;min-width:0;min-height:38px;height:38px;max-height:144px;margin:0;padding:8px 0;align-self:center;overflow-y:auto}
+#aiOv .ai-tools{display:flex;flex:none;align-items:center;justify-content:flex-end;width:auto;margin:0}
+#aiOv .ai-tools #aiSend{margin:0 0 0 auto;flex:none;align-self:flex-end}
 
 /* Nguồn Google Search và liên kết kiểm chứng trong câu trả lời Gemini */
 .ai-sources{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);font: .82rem/1.45 var(--font,system-ui,sans-serif);overflow-wrap:anywhere}
