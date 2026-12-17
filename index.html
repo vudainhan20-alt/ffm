@@ -330,6 +330,26 @@ body.apx-gold #gpView{display:block}
 .ov.fullpg .sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 12px) 18px calc(env(safe-area-inset-bottom,0px) + 24px)}
 #mpOv{align-items:flex-start;justify-content:center;padding:0 12px}
 #mpOv .sheet{margin-top:calc(env(safe-area-inset-top,0px) + 64px);height:auto;max-height:70vh;max-height:70dvh;overflow:auto;border-radius:0 0 22px 22px;padding:14px 16px 18px;box-shadow:0 12px 30px rgba(0,0,0,.25);width:100%;max-width:360px}
+
+/* Trợ lý AI: trang toàn màn hình gọn gàng */
+#aiOv{z-index:60;align-items:stretch;justify-content:stretch;background:var(--bg)}
+#aiOv .ai-sheet{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 8px) 14px calc(env(safe-area-inset-bottom,0px) + 8px)}
+#aiOv .ai-top{flex:none;display:flex;align-items:center;gap:10px;padding:4px 2px 10px;border-bottom:1px solid var(--line)}
+#aiOv .ai-back{flex:none;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1.5rem;line-height:1;display:flex;align-items:center;justify-content:center}
+#aiOv .ai-title{flex:1;min-width:0;display:flex;flex-direction:column}
+#aiOv .ai-title b{font-size:1rem;font-weight:700}
+#aiOv .ai-title small{color:var(--muted);font-size:.74rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aiOv .ai-badge{flex:none;font-size:.72rem;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--bar);color:var(--ink)}
+#aiOv .ai-welcome{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px 6px}
+#aiOv .ai-welcome[hidden]{display:none}
+#aiOv .ai-hi{font-size:1.35rem;font-weight:700;margin-bottom:6px}
+#aiOv .ai-welcome p{color:var(--muted);font-size:.9rem;line-height:1.55;margin:0 0 18px;max-width:320px}
+#aiOv .ai-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+#aiOv .ai-chips button{min-height:0;display:block;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 14px;font-size:.84rem;font-weight:500;cursor:pointer}
+#aiOv #aiMessages{flex:1;min-height:0;overflow:auto;padding:10px 2px 12px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#aiOv #aiMessages:empty{display:none}
+#aiOv .ai-composer{flex:none}
+#aiOv .ai-note{flex:none;font-size:.66rem;text-align:center;margin:6px 0 0;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -383,18 +403,25 @@ body.apx-gold #gpView{display:block}
     </div>
   </div>
   <div class="ov" id="aiOv" hidden>
-    <div class="sheet" role="dialog" aria-modal="true" aria-label="Trợ lý Gemini">
-      <div class="hd"><b>✦ Trợ lý AI Gemini</b><button class="theme" id="aiClose" aria-label="Đóng">✕</button></div>
-      <p id="aiStatus" class="hint" style="margin:0 0 6px">Đang khởi tạo Gemini…</p>
-      <div id="aiMessages" aria-live="polite"><div class="ai-msg bot">Xin chào! Tôi có thể giúp giải đáp câu hỏi về quản lý chi tiêu, lập ngân sách và kiến thức tài chính. Hãy nhập câu hỏi bên dưới.</div></div>
+    <div class="sheet ai-sheet" role="dialog" aria-modal="true" aria-label="Trợ lý tài chính">
+      <header class="ai-top">
+        <button class="ai-back" id="aiClose" aria-label="Quay lại">‹</button>
+        <div class="ai-title"><b>Trợ lý tài chính</b><small id="aiStatus">Đang khởi tạo…</small></div>
+        <span class="ai-badge">✦ Gemini</span>
+      </header>
+      <section id="aiWelcome" class="ai-welcome">
+        <div class="ai-hi">Xin chào 👋</div>
+        <p>Hỏi tôi về thu chi, nợ, đầu tư hoặc tài chính gia đình. Hoặc chọn một gợi ý bên dưới.</p>
+        
+      </section>
+      <div id="aiMessages" aria-live="polite"></div>
       <div class="ai-composer">
-        <textarea rows="1" id="aiPrompt" placeholder="Hỏi Gemini về thu chi, nợ, đầu tư…"></textarea>
+        <textarea rows="1" id="aiPrompt" placeholder="Nhập câu hỏi…"></textarea>
         <div class="ai-tools">
-          <select id="aiModel" aria-label="Chọn model"></select>
           <button class="add" id="aiSend" aria-label="Gửi câu hỏi">↑</button>
         </div>
       </div>
-      <p class="ai-note">Khi bạn hỏi về tài chính, app sẽ gửi dữ liệu tổng hợp và tối đa 25 giao dịch mới nhất lên Gemini để phân tích. Không gửi mật khẩu hoặc thông tin đăng nhập.</p>
+      <p class="ai-note">Khi hỏi, app gửi số liệu tổng hợp và tối đa 25 giao dịch gần nhất lên Gemini. Không gửi mật khẩu.</p>
     </div>
   </div>
 
@@ -1621,10 +1648,6 @@ const AI_MODELS = [        // chỉ dùng model không bắt buộc bật thanh 
   "gemini-3.5-flash-lite",
   "gemini-3.1-flash-lite"   // dự phòng cuối
 ];
-const aiModelSel = $ai("aiModel");
-aiModelSel.innerHTML = '<option value="">Tự động (mạnh nhất trước)</option>' + AI_MODELS.map(m => '<option value="' + m + '">' + m + '</option>').join("");
-try { aiModelSel.value = localStorage.getItem("aiModel") || ""; } catch (e) {}
-aiModelSel.addEventListener("change", () => { try { localStorage.setItem("aiModel", aiModelSel.value); } catch (e) {} });
 const AI_SYSTEM = "Bạn là trợ lý tài chính gia đình nói tiếng Việt. Trả lời ngắn gọn, rõ ràng, đi thẳng vào trọng tâm bằng gạch đầu dòng khi cần. Không tự nhận là chuyên gia tư vấn đầu tư. Không yêu cầu mật khẩu hay mã OTP.";
 const aiBlockedUntil = {}; // model đang tạm nghỉ sau khi lỗi
 
@@ -1771,9 +1794,7 @@ function aiCooldown(msg) {
 }
 
 async function askWithFallback(messageToSend, waitEl) {
-  const pref = aiModelSel.value;
-  let candidates = AI_MODELS.filter(m => m === pref || !(aiBlockedUntil[m] > Date.now()));
-  if (pref) candidates = [pref, ...candidates.filter(m => m !== pref)];
+  let candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
   if (!candidates.length) candidates = AI_MODELS;
   let lastErr = new Error("Các model đều trả về nội dung rỗng.");
   for (const name of candidates) {
@@ -1892,30 +1913,32 @@ function wkSlotBefore(t){
 const wkKeyOf=t=>wkDay(t).replace(/-/g,"")+(t.getHours()>=12?"1400":"1000");
 function wkBuildWindow(t0,t1){
   const its=data.filter(x=>x.id>t0&&x.id<=t1);
-  let inc=0,exp=0,inv=0,debt=0;const cats={};
+  let inc=0,exp=0,inv=0,debt=0,repaid=0;const cats={};
   its.forEach(x=>{
     const f=flow(x);
     if(x.t==="in")inc+=x.amt;
     if(x.t==="out"){exp+=x.amt;cats[x.cat]=(cats[x.cat]||0)+x.amt}
     if(x.t==="inv"&&!x.sell&&!x.wd&&!x.fromAcc&&!x.past)inv+=x.amt;
     if(x.t==="debt"&&x.dir!=="repay"&&f>0)debt+=x.amt;
+    if(x.t==="debt"&&x.dir==="repay")repaid+=x.amt;
   });
   const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  return {start:wkDay(new Date(t0||t1)),end:wkDay(new Date(t1)),inc,exp,net:inc-exp,inv,debt,top,count:its.length};
+  return {start:wkDay(new Date(t0||t1)),end:wkDay(new Date(t1)),inc,exp,net:inc-exp,inv,debt,repaid,top,count:its.length};
 }
 function wkBuild(sun,st0){
   const end=wkDay(sun),start=st0||end;
   const its=data.filter(x=>x.date>=start&&x.date<=end);
-  let inc=0,exp=0,inv=0,debt=0;const cats={};
+  let inc=0,exp=0,inv=0,debt=0,repaid=0;const cats={};
   its.forEach(x=>{
     const f=flow(x);
     if(x.t==="in")inc+=x.amt;
     if(x.t==="out"){exp+=x.amt;cats[x.cat]=(cats[x.cat]||0)+x.amt}
     if(x.t==="inv"&&!x.sell&&!x.wd&&!x.fromAcc&&!x.past)inv+=x.amt;
     if(x.t==="debt"&&x.dir!=="repay"&&f>0)debt+=x.amt;
+    if(x.t==="debt"&&x.dir==="repay")repaid+=x.amt;
   });
   const top=Object.entries(cats).sort((a,b)=>b[1]-a[1]).slice(0,4);
-  return {start,end,inc,exp,net:inc-exp,inv,debt,top,count:its.length};
+  return {start,end,inc,exp,net:inc-exp,inv,debt,repaid,top,count:its.length};
 }
 function wkPrices(){
   const o={};
@@ -1938,7 +1961,7 @@ async function wkAI(r){
   const daily=r.kind!=="month";
   const prompt=daily
     ?"Bạn là trợ lý tin tức tài chính cá nhân. Viết báo cáo bằng tiếng Việt cho lần báo cáo lúc "+r.slot+" ngày "+wkDmy(r.end)+", chỉ gồm hai phần: (1) Tin tức tài chính và thị trường hôm nay: VN-Index, lãi suất, tỷ giá USD/VND, giá vàng, tin kinh tế vĩ mô và tin quốc tế có ảnh hưởng đến Việt Nam. (2) Tin liên quan trực tiếp đến từng mục trong danh sách 'gia' (mã cổ phiếu, ngoại tệ, vàng), ghi theo từng mục; nếu không có tin mới thì ghi 'không có tin mới'. Với mỗi tin, nêu nguồn và thời điểm; tìm trên web và không bịa. Cuối cùng nêu 1 đến 2 nhận định về tác động có thể có lên danh mục, ghi rõ là nhận định, không khuyên mua bán cụ thể. Dữ liệu danh mục: "+JSON.stringify({gia:r.prices||{},thayDoiSoVoiBaoCaoTruoc:r.prev||null})
-    :"Viết nhận xét ngắn gọn bằng tiếng Việt (3 đến 4 gạch đầu dòng) cho báo cáo thu chi trong tháng vừa qua. Không khuyên mua bán cổ phiếu cụ thể. Dữ liệu: "+JSON.stringify({thu:r.inc,chi:r.exp,chenhLech:r.net,dauTu:r.inv,vayThem:r.debt,chiNhieuNhat:r.top});
+    :"Viết nhận xét ngắn gọn bằng tiếng Việt (3 đến 4 gạch đầu dòng) cho báo cáo thu chi trong tháng vừa qua. Không khuyên mua bán cổ phiếu cụ thể. Dữ liệu: "+JSON.stringify({thu:r.inc,chi:r.exp,dauTu:r.inv,vayThem:r.debt,daTraNo:r.repaid,chiNhieuNhat:r.top});
   // Báo cáo ngày thử có tìm kiếm web trước, nếu lỗi thì thử lại không tìm kiếm
   const cfgs=daily?[{tools:[{googleSearch:{}}]},{}]:[{}];
   for(const m of AI_MODELS){
@@ -1968,6 +1991,17 @@ function wkRender(r){
       ${r.ai?`<div class="wk-ai">${mdToHtml(r.ai)}</div>`:'<p class="wk-mute">Nhận xét AI đang được tạo và sẽ tự hiện khi xong.</p>'}
       <p class="wk-mute">Tạo lúc ${new Date(r.made).toLocaleString("vi-VN")}</p>`;
   }
+  if(r.kind==="month")return `<div style="font-size:.82rem;color:var(--muted)">Tháng ${r.title}</div>
+    <div class="wk-grid">
+      <div class="wk-card"><small>Tổng thu</small><b class="in">${fmt(r.inc)}</b></div>
+      <div class="wk-card"><small>Tổng chi</small><b class="out">${fmt(r.exp)}</b></div>
+      <div class="wk-card"><small>Tổng đầu tư</small><b>${fmt(r.inv)}</b></div>
+      <div class="wk-card"><small>Số tiền vay thêm</small><b>${fmt(r.debt)}</b></div>
+      <div class="wk-card" style="grid-column:1/-1"><small>Số tiền nợ đã trả</small><b>${fmt(r.repaid||0)}</b></div>
+    </div>
+    <h3>Phân tích AI</h3>
+    ${r.ai?`<div class="wk-ai">${mdToHtml(r.ai)}</div>`:'<p class="wk-mute">Đang tạo phân tích AI, sẽ tự hiện khi xong.</p>'}
+    <p class="wk-mute">Tạo lúc ${new Date(r.made).toLocaleString("vi-VN")}</p>`;
   const nc=r.net>=0?"in":"out";
   const pr=r.prices?Object.entries(r.prices):[];
   const prBlock=pr.length?`<h3>Thị trường bạn đang nắm giữ</h3>`+pr.map(([k,v])=>{
@@ -2161,6 +2195,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
     }
   };
   bell.addEventListener("click",()=>setTimeout(addToggle,0));
+})();
+
+/* Trợ lý AI: lời chào ẩn khi bắt đầu trò chuyện */
+(()=>{
+  const wel=document.getElementById("aiWelcome");
+  const sync=()=>{wel.hidden=aiMessages.querySelector(".ai-msg.user")!==null};
+  new MutationObserver(sync).observe(aiMessages,{childList:true,subtree:true});
 })();
 </script>
 </body>
