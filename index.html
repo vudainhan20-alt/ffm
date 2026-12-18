@@ -1708,6 +1708,25 @@ NGUỒN: Ưu tiên nguồn sơ cấp/chính thức (NHNN, GSO/Cục Thống kê,
 CÁCH TRÌNH BÀY: Trả lời trực tiếp; với phân tích vĩ mô dùng cấu trúc Bối cảnh → Dữ liệu mới → Cơ chế tác động → Kịch bản/rủi ro → Ảnh hưởng đến tài chính gia đình/danh mục → Kết luận. Ghi rõ mức độ chắc chắn và không biến nhận định thành sự thật.
 AN TOÀN: Không tự ý sửa/xóa giao dịch hay dữ liệu Firestore. Không yêu cầu mật khẩu, OTP, khóa bí mật. Không tự nhận là cố vấn đầu tư hoặc đưa cam kết lợi nhuận.`;
 const aiBlockedUntil = {}; // model đang tạm nghỉ sau khi lỗi
+// Bộ đếm chung số lần gọi Gemini (Chat AI + Báo cáo ngày/tháng) để theo dõi trên iPad
+const AI_CALL_COUNT_KEY = "ffm_ai_calls_v1";
+function getAiCallCount() {
+  const day = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  try {
+    const o = JSON.parse(localStorage.getItem(AI_CALL_COUNT_KEY) || "{}");
+    if (o && o.day === day) return { day, total: o.total || 0, chat: o.chat || 0, report: o.report || 0, last: o.last || "" };
+  } catch (e) {}
+  return { day, total: 0, chat: 0, report: 0, last: "" };
+}
+function bumpAiCallCount(kind, modelName) {
+  const o = getAiCallCount();
+  o.total += 1;
+  if (kind === "chat") o.chat += 1;
+  if (kind === "report") o.report += 1;
+  o.last = new Date().toLocaleTimeString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  try { localStorage.setItem(AI_CALL_COUNT_KEY, JSON.stringify(o)); } catch (e) {}
+  setAiStatus(`Gọi AI hôm nay: ${o.total} (Chat: ${o.chat} · BC: ${o.report})` + (modelName ? ` · ${modelName}` : ""));
+}
 
 // Đổi Markdown cơ bản sang HTML (đã chặn mã HTML từ nội dung)
 function mdToHtml(md) {
@@ -1806,7 +1825,13 @@ if (window.visualViewport) {
   visualViewport.addEventListener("resize", fitAiToViewport);
   visualViewport.addEventListener("scroll", fitAiToViewport);
 }
-$ai("aiOpen").addEventListener("click", () => { aiOv.hidden = false; fitAiToViewport(); aiPrompt.focus(); });
+$ai("aiOpen").addEventListener("click", () => {
+  aiOv.hidden = false;
+  fitAiToViewport();
+  const c = getAiCallCount();
+  if (c.total > 0) setAiStatus(`Gọi AI hôm nay: ${c.total} (Chat: ${c.chat} · BC: ${c.report})` + (c.last ? ` · lúc ${c.last}` : ""));
+  aiPrompt.focus();
+});
 aiPrompt.addEventListener("focus", () => { fitAiToViewport(); setTimeout(fitAiToViewport, 350); });
 aiPrompt.addEventListener("blur", () => setTimeout(fitAiToViewport, 350));
 aiPrompt.addEventListener("input", () => {
@@ -1869,6 +1894,7 @@ async function streamReply(modelName, messageToSend, waitEl, useSearch = true, r
     systemInstruction: AI_SYSTEM,
     ...(useSearch ? { tools: [{ googleSearch: {} }] } : {})
   });
+  bumpAiCallCount("chat", modelName);
   const chat = model.startChat({ history: [...aiHistory] });
   const streamRes = await withTimeout(chat.sendMessageStream(messageToSend), 45000);
   streamRes.response.catch(() => {});
@@ -2164,7 +2190,7 @@ async function wkAI(r){
   for(const m of order){
     if(aiBlockedUntil[m]>Date.now())continue;
     for(const c of cfgs){
-      try{const model=getGenerativeModel(aiBackend,{model:m,systemInstruction:AI_SYSTEM,...(daily?{generationConfig:{maxOutputTokens:1200,thinkingConfig:{thinkingLevel:"LOW"}}}:{}),...c});const res=await withTimeout(model.generateContent(prompt),40000);const t=res.response.text();if(t)return t}
+      try{bumpAiCallCount("report",m);const model=getGenerativeModel(aiBackend,{model:m,systemInstruction:AI_SYSTEM,...(daily?{generationConfig:{maxOutputTokens:1200,thinkingConfig:{thinkingLevel:"LOW"}}}:{}),...c});const res=await withTimeout(model.generateContent(prompt),40000);const t=res.response.text();if(t)return t}
       catch(e){const w=aiCooldown(String(e?.message||e));if(w){aiBlockedUntil[m]=Date.now()+w;break}}
     }
   }
