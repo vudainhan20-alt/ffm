@@ -1,13 +1,4 @@
-// Lấy tỉ giá bán ra Vietcombank, giá vàng SJC và giá cổ phiếu trong tickers.txt, ghi market.json
-// Chạy trên GitHub Actions. Mục nào lỗi thì giữ giá cũ trong market.json.
-import { readFile, writeFile } from "node:fs/promises";
-
-const OUT = "market.json";
-const URL_VCB = "https://portal.vietcombank.com.vn/UserControls/TVPortal.TyGia/pXML.aspx";
-const URL_GOLD = "https://vang.today/api/prices";
-
-const num = s => {
-  const v = Number(String(s ?? "").replace(/,/g, ""));
+= Number(String(s ?? "").replace(/,/g, ""));
   return Number.isFinite(v) && v > 0 ? v : null;
 };
 const getJson = async url => {
@@ -22,17 +13,6 @@ async function fetchFx() {
   const res = await fetch(URL_VCB, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   const text = await res.text();
-  const updated = (text.match(/<DateTime>([^<]*)<\/DateTime>/) || [])[1] || "";
-  const rates = {};
-  for (const m of text.matchAll(/<Exrate\b([^>]*)\/?>/g)) {
-    const attr = name => (m[1].match(new RegExp(name + '="([^"]*)"')) || [])[1];
-    const code = attr("CurrencyCode");
-    const sell = num(attr("Sell"));
-    if (code && sell) rates[code] = { buy: num(attr("Buy")), transfer: num(attr("Transfer")), sell };
-  }
-  if (!Object.keys(rates).length) throw new Error("không đọc được bảng tỉ giá");
-  return { source: "Vietcombank", updated, rates };
-}
 
 async function fetchGold() {
   const j = await getJson(URL_GOLD);
