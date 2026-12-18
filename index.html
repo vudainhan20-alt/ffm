@@ -2061,14 +2061,17 @@ async function wkAI(r){
   if(!aiBackend)return"";
   const daily=r.kind!=="month";
   const prompt=daily
-    ?"Bạn là trợ lý tin tức tài chính cá nhân. Viết báo cáo bằng tiếng Việt cho lần báo cáo lúc "+r.slot+" ngày "+wkDmy(r.end)+", chỉ gồm hai phần: (1) Tin tức tài chính và thị trường hôm nay: VN-Index, lãi suất, tỷ giá USD/VND, giá vàng, tin kinh tế vĩ mô và tin quốc tế có ảnh hưởng đến Việt Nam. (2) Tin liên quan trực tiếp đến từng mục trong danh sách 'gia' (mã cổ phiếu, ngoại tệ, vàng), ghi theo từng mục; nếu không có tin mới thì ghi 'không có tin mới'. Với mỗi tin, nêu nguồn và thời điểm; tìm trên web và không bịa. Cuối cùng nêu 1 đến 2 nhận định về tác động có thể có lên danh mục, ghi rõ là nhận định, không khuyên mua bán cụ thể. Dữ liệu danh mục: "+JSON.stringify({gia:r.prices||{},thayDoiSoVoiBaoCaoTruoc:r.prev||null})
+    ?"Bạn là trợ lý tin tức tài chính cá nhân. Viết báo cáo bằng tiếng Việt cho lần báo cáo lúc "+r.slot+" ngày "+wkDmy(r.end)+", chỉ gồm hai phần: (1) Tin tức tài chính và thị trường hôm nay: VN-Index, lãi suất, tỷ giá USD/VND, giá vàng, tin kinh tế vĩ mô và tin quốc tế có ảnh hưởng đến Việt Nam. (2) Tin liên quan trực tiếp đến từng mục trong danh sách 'gia' (mã cổ phiếu, ngoại tệ, vàng), ghi theo từng mục; nếu không có tin mới thì ghi 'không có tin mới'. Với mỗi tin, nêu nguồn và thời điểm; "+(search?"tìm trên web và không bịa.":"không cần tìm kiếm mới, tập trung vào biến động giá danh mục và không bịa.")+" Cuối cùng nêu 1 đến 2 nhận định về tác động có thể có lên danh mục, ghi rõ là nhận định, không khuyên mua bán cụ thể. Dữ liệu danh mục: "+JSON.stringify({gia:r.prices||{},thayDoiSoVoiBaoCaoTruoc:r.prev||null})
     :"Viết nhận xét ngắn gọn bằng tiếng Việt (3 đến 4 gạch đầu dòng) cho báo cáo thu chi trong tháng vừa qua. Không khuyên mua bán cổ phiếu cụ thể. Dữ liệu: "+JSON.stringify({thu:r.inc,chi:r.exp,dauTu:r.inv,vayThem:r.debt,daTraNo:r.repaid,chiNhieuNhat:r.top});
   // Báo cáo ngày thử có tìm kiếm web trước, nếu lỗi thì thử lại không tìm kiếm
-  const cfgs=daily?[{tools:[{googleSearch:{}}]},{}]:[{}];
-  for(const m of AI_MODELS){
+  const search=daily&&r.slot==="10:00";
+  const cfgs=search?[{tools:[{googleSearch:{}}]},{}]:[{}];
+  const order=daily?[...AI_MODELS].sort((a,b)=>(/lite/.test(b)?1:0)-(/lite/.test(a)?1:0)):AI_MODELS;
+  for(const m of order){
     if(aiBlockedUntil[m]>Date.now())continue;
     for(const c of cfgs){
-      try{const model=getGenerativeModel(aiBackend,{model:m,systemInstruction:AI_SYSTEM,...c});const res=await withTimeout(model.generateContent(prompt),40000);const t=res.response.text();if(t)return t}catch(e){}
+      try{const model=getGenerativeModel(aiBackend,{model:m,systemInstruction:AI_SYSTEM,...c});const res=await withTimeout(model.generateContent(prompt),40000);const t=res.response.text();if(t)return t}
+      catch(e){const w=aiCooldown(String(e?.message||e));if(w){aiBlockedUntil[m]=Date.now()+w;break}}
     }
   }
   return"";
@@ -2144,10 +2147,12 @@ $("wkTabs").addEventListener("click",e=>{const t=e.target.closest("[data-wk]");i
 // Tự động điền nhận xét AI cho báo cáo chưa có; mỗi lần kiểm tra thử một báo cáo
 async function wkFillMissingAI(){
   if(!aiBackend||wkBusy)return;
+  if(AI_MODELS.every(m=>aiBlockedUntil[m]>Date.now()))return;
   const list=wkLoad();
-  const r=list.find(x=>!x.ai&&x.made&&Date.now()-new Date(x.made).getTime()>60000);
+  const r=list.find(x=>!x.ai&&x.made&&(x.tries||0)<3&&Date.now()-(x.lastTry||0)>30*60000&&Date.now()-new Date(x.made).getTime()>60000);
   if(!r)return;
   wkBusy=true;
+  {const cur=wkLoad();const t=cur.find(x=>x.key===r.key);if(t){t.tries=(t.tries||0)+1;t.lastTry=Date.now();try{localStorage.setItem(WK_LIST,JSON.stringify(cur))}catch(e){}}}
   try{
     const ai=await wkAI(r);
     if(ai){
@@ -2186,7 +2191,13 @@ async function wkRun(manual){
     const r=wkBuildWindow(prev?prev.getTime():0,due.getTime());
     r.slot=due.getHours()>=12?"14:00":"10:00";
     r.prices=wkPrices();r.prev=wkPrevPrices(key,r.prices);
-    r.ai=await wkAI(r);
+    const quiet=r.count===0&&r.prev&&Object.values(r.prev).every(v=>Math.abs(v)<0.01);
+    const lastRep=wkLoad().find(x=>x.kind!=="month"&&x.key<key&&x.ai);
+    if(quiet&&lastRep){
+      r.ai="Không có giao dịch mới và giá danh mục không đổi so với "+lastRep.slot+" ngày "+wkDmy(lastRep.end)+". Không cần cập nhật thêm.";
+    }else{
+      r.ai=await wkAI(r);
+    }
     r.key=key;r.made=now.toISOString();
     const list=[r,...wkLoad().filter(x=>x.key!==key)].slice(0,90);
     try{localStorage.setItem(WK_LIST,JSON.stringify(list));localStorage.setItem(WK_KEY,key)}catch(e){}
