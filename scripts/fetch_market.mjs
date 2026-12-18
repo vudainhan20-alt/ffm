@@ -11,7 +11,7 @@ const num = s => {
   return Number.isFinite(v) && v > 0 ? v : null;
 };
 const getJson = async url => {
-  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
+  const res = await fetch(url, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 };
@@ -19,7 +19,7 @@ const today = () =>
   new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
 async function fetchFx() {
-  const res = await fetch(URL_VCB, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
+  const res = await fetch(URL_VCB, { headers: { "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   const text = await res.text();
   const updated = (text.match(/<DateTime>([^<]*)<\/DateTime>/) || [])[1] || "";
@@ -71,9 +71,14 @@ async function main() {
 
   try { next.fx = await fetchFx(); } catch (e) { console.log("Vietcombank lỗi:", e.message); }
   try { next.gold = await fetchGold(); } catch (e) { console.log("Vàng lỗi:", e.message); }
-  for (const tk of tickers) {
-    try { next.stocks[tk] = await fetchStock(tk); } catch (e) { console.log(tk, "lỗi:", e.message); }
-  }
+  const queue = [...tickers];
+  const worker = async () => {
+    while (queue.length) {
+      const tk = queue.shift();
+      try { next.stocks[tk] = await fetchStock(tk); } catch (e) { console.log(tk, "lỗi:", e.message); }
+    }
+  };
+  await Promise.all(Array.from({ length: 10 }, worker));
   // Bỏ mã không còn trong danh sách
   Object.keys(next.stocks).forEach(k => { if (!tickers.includes(k)) delete next.stocks[k]; });
 
