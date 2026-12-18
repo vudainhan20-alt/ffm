@@ -8,9 +8,15 @@ on:
 permissions:
   contents: write
 
+# Không cho hai lần chạy cùng lúc (tránh xung đột khi đẩy lên)
+concurrency:
+  group: market-update
+  cancel-in-progress: false
+
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
 
@@ -28,7 +34,9 @@ jobs:
           git add market.json
           if git diff --cached --quiet; then
             echo "Không có thay đổi."
-          else
-            git commit -m "Cập nhật giá thị trường"
-            git push
+            exit 0
           fi
+          git commit -m "Cập nhật giá thị trường"
+          # Có commit mới từ nơi khác: đặt commit này lên trên, giữ market.json vừa lấy
+          git pull --rebase -X theirs origin main
+          git push
