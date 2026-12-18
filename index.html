@@ -1694,11 +1694,11 @@ const aiOv = $ai("aiOv"), aiMessages = $ai("aiMessages"), aiPrompt = $ai("aiProm
 let aiBackend = null, aiHistory = [], aiBusy = false, lastContextHash = "";
 
 // Thứ tự ưu tiên: mạnh nhất trước. Muốn đổi thứ tự hoặc thêm/bớt model thì sửa ở đây.
-const AI_MODELS = [        // chỉ dùng model không bắt buộc bật thanh toán
-  "gemini-4-hydrogen",
-  "gemini-3.8-flash",
+const AI_MODELS = [        // ưu tiên model nhẹ, hạn mức cao (500 RPD) trước
   "gemini-3.5-flash-lite",
-  "gemini-3.1-flash-lite"   // dự phòng cuối
+  "gemini-3.1-flash-lite",
+  "gemini-3.8-flash",
+  "gemini-4-hydrogen"       // dự phòng cuối
 ];
 const AI_SYSTEM = `Bạn là Trợ lý phân tích tài chính và tra cứu thông tin của ứng dụng FFM, luôn trả lời bằng tiếng Việt rõ ràng.
 ƯU TIÊN SỐ 1 — TÀI CHÍNH VĨ MÔ: Khi phù hợp, phân tích bối cảnh Việt Nam và quốc tế gồm tăng trưởng GDP, lạm phát/CPI, chính sách tiền tệ và lãi suất, tỷ giá USD/VND, thanh khoản/hệ thống ngân hàng, tín dụng, chính sách tài khóa, giá vàng, hàng hóa, dòng vốn và thị trường chứng khoán. Giải thích cơ chế truyền dẫn và tác động có thể có đến Việt Nam, hộ gia đình và danh mục của người dùng.
@@ -1957,9 +1957,9 @@ async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
       if (navigator.onLine === false) break;
       const msg = String(err?.message || err);
       if (/429|quota|exhausted|rate.?limit/i.test(msg)) {
-        // Hạn mức là của cả dự án: dừng toàn bộ, không thử model khác
-        AI_MODELS.forEach(m => { aiBlockedUntil[m] = Date.now() + 60 * 60000; });
-        throw err;
+        // Chỉ tạm khóa model vừa bị 429 để app tự chuyển sang model dự phòng còn lượt
+        aiBlockedUntil[name] = Date.now() + 10 * 60000;
+        continue;
       }
       const wait = aiCooldown(msg);
       if (wait) aiBlockedUntil[name] = Date.now() + wait;
@@ -2329,9 +2329,10 @@ async function wkRun(manual){
 $("wkOpen").onclick=()=>{wkKind="day";wkOpenWith();if(!wkLoad().some(x=>x.kind!=="month"))wkRun(true)};
 $("wkClose").onclick=()=>{$("wkOv").hidden=true};
 $("wkOv").addEventListener("click",e=>{if(e.target===$("wkOv"))$("wkOv").hidden=true});
-setTimeout(()=>wkRun(false),4000);
-setInterval(()=>{wkRun(false);wkRunMonth(false);wkFillMissingAI()},5*60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRun(false)});
+// Đã tắt tự động chạy báo cáo ngầm để tiết kiệm hạn mức Gemini; chỉ chạy khi bấm mở 📊
+// setTimeout(()=>wkRun(false),4000);
+// setInterval(()=>{wkRun(false);wkRunMonth(false);wkFillMissingAI()},5*60000);
+// document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRun(false)});
 
 
 
@@ -2364,9 +2365,9 @@ async function wkRunMonth(manual){
     else wkOpenWith(key);
   }finally{wkBusy=false}
 }
-setTimeout(()=>wkRunMonth(false),6000);
-
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRunMonth(false)});
+// Đã tắt tự động chạy báo cáo tháng ngầm để tiết kiệm hạn mức Gemini
+// setTimeout(()=>wkRunMonth(false),6000);
+// document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRunMonth(false)});
 
 /* ===== Thông báo biến động số dư khi có thay đổi ===== */
 const SD_KEY="thongBaoSoDu";
