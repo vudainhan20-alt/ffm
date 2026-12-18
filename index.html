@@ -1792,9 +1792,14 @@ try {
 function fitAiToViewport() {
   if (aiOv.hidden) return;
   const vv = window.visualViewport;
+  const h = vv ? vv.height : window.innerHeight;
   aiOv.style.top = (vv ? vv.offsetTop : 0) + "px";
   aiOv.style.bottom = "auto";
-  aiOv.style.height = (vv ? vv.height : window.innerHeight) + "px";
+  aiOv.style.height = h + "px";
+  // Khi bàn phím hiện, khung nhập nằm sát mép trên bàn phím (không chừa khoảng trống)
+  const kbOpen = window.innerHeight - h > 120;
+  const sh = aiOv.querySelector(".ai-sheet");
+  if (sh) sh.style.paddingBottom = kbOpen ? "6px" : "";
   aiMessages.scrollTop = aiMessages.scrollHeight;
 }
 if (window.visualViewport) {
@@ -1897,8 +1902,8 @@ function aiCooldown(msg) {
 }
 
 async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
-  let candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
-  if (!candidates.length) candidates = AI_MODELS;
+  const candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
+  if (!candidates.length) throw new Error("429 Tạm nghỉ do hết hạn mức, thử lại sau ít phút.");
   let lastErr = new Error("Các model đều trả về nội dung rỗng.");
   for (const name of candidates) {
     waitEl.textContent = "Đang hỏi " + name + (requireSearch ? " và kiểm tra nguồn thị trường…" : "…");
@@ -1925,6 +1930,11 @@ async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
       lastErr = err;
       if (navigator.onLine === false) break;
       const msg = String(err?.message || err);
+      if (/429|quota|exhausted|rate.?limit/i.test(msg)) {
+        // Hạn mức là của cả dự án: dừng toàn bộ, không thử model khác
+        AI_MODELS.forEach(m => { aiBlockedUntil[m] = Date.now() + 60 * 60000; });
+        throw err;
+      }
       const wait = aiCooldown(msg);
       if (wait) aiBlockedUntil[name] = Date.now() + wait;
     }
@@ -1937,6 +1947,50 @@ async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
 
 function aiNeedsLiveMarketSearch(prompt) {
   return /(giá\s*(vàng|vàng\s*sjc|vàng\s*nhẫn|cổ\s*phiếu|bitcoin|usd|đô|dầu)|thị\s*trường|chứng\s*khoán|vn-?index|vn30|hose|hnx|upcom|tỷ\s*giá|lãi\s*suất|lạm\s*phát|cpi|gdp|tin\s*(mới|tức)|hôm\s*nay|hiện\s*tại|mới\s*nhất|cập\s*nhật|phiên\s*(nay|hôm nay)|thanh\s*khoản|dòng\s*tiền|ngân\s*hàng\s*nhà\s*nước)/i.test(prompt);
+}
+
+// ===== Phân loại câu hỏi: số liệu / tư vấn / tin tức (chỉ loại tin tức mới tìm web) =====
+function aiQuestionType(p){
+  const market=aiNeedsLiveMarketSearch(p);
+  const news=/(vì\s*sao|tại\s*sao|nguyên\s*nhân|tin\s*(mới|tức)|tin\s*tức|triển\s*vọng|dự\s*báo|sắp\s*tới|sự\s*kiện|chính\s*sách|lạm\s*phát|lãi\s*suất)/i.test(p);
+  const advice=/(nên|khuyên|tư\s*vấn|chiến\s*lược|điều\s*chỉnh|mua\s*thêm|có\s*nên|danh\s*mục)/i.test(p);
+  if(news||(advice&&market))return "web";
+  if(market||advice)return "data";
+  return "general";
+}
+// Giới hạn tìm kiếm web mỗi ngày (theo giờ Việt Nam)
+const AI_SEARCH_DAILY=5;
+function aiSearchState(){
+  const d=new Date().toLocaleDateString("en-CA",{timeZone:"Asia/Ho_Chi_Minh"});
+  let o={};try{o=JSON.parse(localStorage.getItem("aiSearchDay")||"{}")}catch(e){}
+  if(o.day!==d)o={day:d,n:0};
+  return o;
+}
+function aiSearchLeft(){return Math.max(0,AI_SEARCH_DAILY-aiSearchState().n)}
+function aiSearchUse(){const o=aiSearchState();o.n++;try{localStorage.setItem("aiSearchDay",JSON.stringify(o))}catch(e){}}
+// Bộ nhớ đệm câu trả lời có tìm web: 30 phút
+const aiCacheKey=p=>p.toLowerCase().replace(/\s+/g," ").trim();
+function aiCacheGet(p){
+  try{const c=JSON.parse(localStorage.getItem("aiCache")||"{}");const e=c[aiCacheKey(p)];return e&&Date.now()-e.t<30*60000?e:null}catch(e){return null}
+}
+function aiCacheSet(p,text){
+  try{
+    const c=JSON.parse(localStorage.getItem("aiCache")||"{}");
+    c[aiCacheKey(p)]={t:Date.now(),text};
+    const keys=Object.keys(c);
+    if(keys.length>30)keys.slice(0,keys.length-30).forEach(k=>delete c[k]);
+    localStorage.setItem("aiCache",JSON.stringify(c));
+  }catch(e){}
+}
+// Số liệu thị trường đang có trong app (gửi cho Gemini, không cần tìm web)
+function aiMarketBlock(){
+  const lines=[];
+  if(gold&&gold.p)lines.push("Vàng SJC mua vào: "+fmt(gold.p)+" ₫/chỉ ("+gold.d+")");
+  const curs=[...new Set(data.filter(x=>x.cur).map(x=>x.cur))];
+  curs.forEach(c=>{if(sp[c])lines.push("Tỷ giá bán ra "+c+" (VCB): "+fmt(sp[c].p)+" ₫ ("+sp[c].d+")")});
+  const tks=[...new Set(data.filter(x=>x.t==="inv"&&x.cat==="Chứng khoán"&&x.tk).map(x=>x.tk))];
+  tks.forEach(k=>{if(sp[k])lines.push("Cổ phiếu "+k+": "+fmt(sp[k].p)+" ("+sp[k].d+")")});
+  return lines.length?lines.join("\n"):"Chưa có số liệu thị trường trong app.";
 }
 
 async function sendAi() {
@@ -1964,15 +2018,26 @@ async function sendAi() {
     // với tình hình tài chính gia đình; không gửi toàn bộ lịch sử giao dịch.
     const financialContext = window.ffmGetAiContext();
     lastContextHash = financialContext;
-    const needLiveSearch = aiNeedsLiveMarketSearch(prompt);
+    const qType = aiQuestionType(prompt);
+    const cached = qType === "web" ? aiCacheGet(prompt) : null;
+    const needLiveSearch = qType === "web" && !cached && aiSearchLeft() > 0;
+    if (cached) {
+      wait.innerHTML = mdToHtml(cached.text);
+      const n = document.createElement("p");
+      n.textContent = "Trả lời từ bộ nhớ đệm (trong 30 phút gần đây).";
+      wait.appendChild(n);
+      return;
+    }
+    const marketBlock = qType === "general" ? "" : "\nDỮ LIỆU THỊ TRƯỜNG TỪ FFM (số liệu chính, lấy từ app):\n" + aiMarketBlock();
     const searchInstruction = needLiveSearch
       ? "\nBẮT BUỘC TRA CỨU WEB NGAY TRONG LƯỢT NÀY bằng Google Search. Chỉ đưa số liệu thị trường mới nếu có groundingMetadata và nguồn web; ghi ngày/giờ cập nhật, đơn vị và nguồn. Nếu không tìm được nguồn, hãy báo không lấy được dữ liệu trực tuyến, tuyệt đối không đoán hoặc dùng kiến thức cũ."
       : "";
     const messageToSend = "THỜI ĐIỂM HIỆN TẠI: " + new Date().toLocaleString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" }) +
       "\nDỮ LIỆU TÀI CHÍNH TÓM TẮT TỪ FFM (VND, chỉ dùng để phân tích riêng khi liên quan; không tiết lộ lại nếu câu hỏi không cần):\n" +
-      financialContext + "\n\nYÊU CẦU NGƯỜI DÙNG: " + prompt + searchInstruction;
+      financialContext + marketBlock + "\n\nYÊU CẦU NGƯỜI DÙNG: " + prompt + searchInstruction;
 
     const answer = await askWithFallback(messageToSend, wait, needLiveSearch);
+    if (needLiveSearch) { aiSearchUse(); if (wait._groundingMetadata) aiCacheSet(prompt, answer); }
     wait.innerHTML = mdToHtml(answer);
     if (wait._groundingMetadata) renderAiGrounding(wait, wait._groundingMetadata);
     else if (needLiveSearch) {
@@ -2004,6 +2069,7 @@ async function sendAi() {
     });
   } finally {
     aiBusy = false;
+    setAiStatus("Còn " + aiSearchLeft() + "/" + AI_SEARCH_DAILY + " lượt tìm web hôm nay");
     $ai("aiSend").disabled = false;
     aiMessages.scrollTop = aiMessages.scrollHeight;
   }
