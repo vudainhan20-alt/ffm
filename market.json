@@ -1,0 +1,114 @@
+{
+  "fx": {
+    "source": "Vietcombank",
+    "updated": "12/18/2026 4:25:19 PM",
+    "rates": {
+      "AUD": {
+        "buy": 16429.21,
+        "transfer": 16595.16,
+        "sell": 17126.87
+      },
+      "CAD": {
+        "buy": 17597.6,
+        "transfer": 17775.36,
+        "sell": 18344.87
+      },
+      "CHF": {
+        "buy": 29281.32,
+        "transfer": 29577.1,
+        "sell": 30524.74
+      },
+      "CNY": {
+        "buy": 3788.41,
+        "transfer": 3826.67,
+        "sell": 3949.28
+      },
+      "DKK": {
+        "buy": null,
+        "transfer": 3667.32,
+        "sell": 3807.6
+      },
+      "EUR": {
+        "buy": 27211.04,
+        "transfer": 27485.9,
+        "sell": 28646.01
+      },
+      "GBP": {
+        "buy": 32464.83,
+        "transfer": 32792.76,
+        "sell": 33843.43
+      },
+      "HKD": {
+        "buy": 3232.18,
+        "transfer": 3264.82,
+        "sell": 3389.71
+      },
+      "INR": {
+        "buy": null,
+        "transfer": 280.2,
+        "sell": 292.27
+      },
+      "JPY": {
+        "buy": 155.48,
+        "transfer": 157.05,
+        "sell": 166.19
+      },
+      "KRW": {
+        "buy": 16.75,
+        "transfer": 18.61,
+        "sell": 20.19
+      },
+      "KWD": {
+        "buy": null,
+        "transfer": 83528.2,
+        "sell": 87577.91
+      },
+      "MYR": {
+        "buy": null,
+        "transfer": 6170.94,
+        "sell": 6305.27
+      },
+      "NOK": {
+        "buy": null,
+        "transfer": 2555.19,
+        "sell": 2663.57
+      },
+      "RUB": {
+        "buy": null,
+        "transfer": 298.58,
+        "sell": 330.51
+      },
+      "SAR": {
+        "buy": null,
+        "transfer": 6907.24,
+        "sell": 7204.6
+      },
+      "SEK": {
+        "buy": null,
+        "transfer": 2423.69,
+        "sell": 2526.49
+      },
+      "SGD": {
+        "buy": 19495.68,
+        "transfer": 19692.6,
+        "sell": 20364.25
+      },
+      "THB": {
+        "buy": 672.42,
+        "transfer": 747.13,
+        "sell": 778.82
+      },
+      "USD": {
+        "buy": 25840,
+        "transfer": 25870,
+        "sell": 26250
+      }
+    }
+  },
+  "gold": {
+    "p": 13200000,
+    "d": "18/12/2026 · SJC mua vào"
+  },
+  "stocks": {},
+  "fetchedAt": "2026-12-18T09:33:12.917Z"
+}
