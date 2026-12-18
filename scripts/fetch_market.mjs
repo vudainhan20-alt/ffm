@@ -39,7 +39,6 @@ const getJson = async url => (await fetchWithRetry(url, 1)).json();
 const today = () =>
   new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 
-// Ưu tiên tỉ giá thu mua chuyển khoản (Transfer), nếu không có thì lấy mua tiền mặt (Buy)
 async function fetchFxVcb() {
   const res = await fetchWithRetry(URL_VCB, 1);
   const text = await res.text();
@@ -65,12 +64,10 @@ async function fetchFxVcb() {
   return { source: "Vietcombank (thu mua)", updated, rates };
 }
 
-// Nguồn dự phòng tỉ giá thu mua (USD/VND & các ngoại tệ phổ biến qua exchangerate-api)
 async function fetchFxFallback() {
   const j = await getJson("https://open.er-api.com/v6/latest/USD");
   const usdVnd = num(j?.rates?.VND);
   if (!usdVnd) throw new Error("không đọc được tỉ giá dự phòng");
-  // Chiết khấu nhẹ ~0.4% để sát mặt bằng thu mua ngân hàng hơn tỉ giá tham chiếu mid-market
   const buyUsd = Math.round(usdVnd * 0.996);
   const rates = { USD: { buy: buyUsd, sell: Math.round(usdVnd * 1.004), side: "mid_est_buy" } };
   for (const [code, r] of Object.entries(j.rates || {})) {
@@ -260,7 +257,6 @@ async function main() {
 
   Object.keys(next.stocks).forEach(k => { if (!tickers.includes(k)) delete next.stocks[k]; });
 
-  // Nếu toàn bộ nguồn/mã đều thất bại (0 mục thành công), thoát mã lỗi 1 để GitHub Actions báo đỏ thay vì tích xanh giả
   if (!fxOk && !goldOk && stockOkCount === 0) {
     console.error("Thất bại toàn bộ nguồn lấy giá (tỉ giá, vàng, cổ phiếu đều lỗi).");
     process.exit(1);
@@ -270,4 +266,9 @@ async function main() {
   const body = JSON.stringify(next, null, 2);
   const oldBody = JSON.stringify(oldClean, null, 2);
   if (body === oldBody) { console.log("Không có thay đổi."); return; }
-  await writeFile(OUT, JSON.stringify
+  const outPayload = JSON.stringify({ ...next, fetchedAt: new Date().toISOString() }, null, 2) + "\n";
+  await writeFile(OUT, outPayload);
+  console.log("Đã ghi market.json.");
+}
+
+main();
