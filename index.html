@@ -581,11 +581,14 @@ body.apx-gold #gpView{display:block}
 <script src="https://www.gstatic.com/firebasejs/13.4.0/firebase-app-check-compat.js"></script>
 <script>
 const CATS={out:["Ăn uống","Đi lại","Nhà ở","Hóa đơn","Mua sắm","Sức khỏe","Giải trí","Khác"],in:["Lương","Thưởng","Bán hàng","Lãi tiết kiệm","Ngoại tệ","Khác"],inv:["Vàng","Chứng khoán","Tiền mặt TK chứng khoán","Gửi tiết kiệm"],debt:["Vay ngân hàng","Thẻ tín dụng","Vay người quen","Trả góp","Khác"],fund:["Nạp vào quỹ","Rút khỏi quỹ"]};
-const SP0={VCB:{p:50800,d:"19/11/2026"},VNM:{p:51100,d:"19/11/2026"},FPT:{p:45000,d:"20/11/2026"},MBS:{p:15500,d:"20/11/2026"}};const FXR={USD:{p:25650,d:"28/11/2026"},EUR:{p:27912,d:"28/11/2026"},JPY:{p:157.83,d:"28/11/2026"},AUD:{p:16931,d:"28/11/2026"},GBP:{p:33352,d:"28/11/2026"},CNY:{p:3833,d:"27/11/2026"}};let sp={...SP0,...FXR};
+const SP0={VCB:{p:50800,d:"19/11/2026"},VNM:{p:51100,d:"19/11/2026"},FPT:{p:45000,d:"20/11/2026"},MBS:{p:15500,d:"20/11/2026"}};const FXR={};let sp={...SP0,...FXR};
 // Giá lấy thành công gần nhất của từng mã/tỉ giá, dùng khi lần lấy sau thất bại
 let lastGood={};try{lastGood=JSON.parse(localStorage.getItem("giaCuoi")||"{}")||{}}catch(e){}
 function saveLastGood(){try{localStorage.setItem("giaCuoi",JSON.stringify(lastGood))}catch(e){}}
-function applyLastGood(){Object.keys(lastGood).forEach(k=>{if(lastGood[k]&&lastGood[k].p)sp[k]=pickNewer(sp[k],lastGood[k])})}function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
+function applyLastGood(){
+  const isStockKey=k=>!!SP0[k]||data.some(x=>x.tk===k);
+  Object.keys(sp).forEach(k=>{if(sp[k]&&!sp[k].m&&!sp[k].src&&/^[A-Z]{3}$/.test(k)&&!isStockKey(k))delete sp[k]});
+  Object.keys(lastGood).forEach(k=>{if(/^[A-Z]{3}$/.test(k)&&!isStockKey(k)&&!(lastGood[k]&&lastGood[k].src))delete lastGood[k]});Object.keys(lastGood).forEach(k=>{if(lastGood[k]&&lastGood[k].p)sp[k]=pickNewer(sp[k],lastGood[k])})}function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("vi-VN")+" ₫";
 function load(){try{data=JSON.parse(localStorage.getItem("sothuchi")||"[]")}catch(e){data=[]}}
@@ -1143,13 +1146,21 @@ async function apxGold(){
   if(!(b>5e7))throw new Error("gold");
   gold={p:Math.round(b/10),d:todayVN()+" · SJC mua vào, tự động"};
 }
-async function apxFx(){
-  const j=await apxFirst(["https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json","https://latest.currency-api.pages.dev/v1/currencies/usd.json"]);
-  const u=j&&j.usd,v=u&&Number(u.vnd);
-  if(!(v>1000))throw new Error("fx");
-  const codes=new Set([...Object.keys(FXR),...data.filter(x=>x.cur).map(x=>x.cur)]);let n=0;
-  codes.forEach(c=>{const r=Number(u[String(c).toLowerCase()]);if(r>0){sp[c]={p:Math.round((c==="USD"?v:v/r)*100)/100,d:todayVN()};apxSp[c]=sp[c];lastGood[c]=sp[c];n++}});
+// Giá thị trường do GitHub Actions cập nhật trong market.json (tỉ giá VCB, vàng SJC, cổ phiếu trong tickers.txt)
+const MARKET_URL="https://raw.githubusercontent.com/vudainhan20-alt/ffm/main/market.json";
+let tygiaUpdated="";
+async function fetchTygia(MK){
+  const j=MK&&MK.fx;
+  const rates=j&&j.rates;
+  if(!rates)throw new Error("fx");
+  let n=0;
+  new Set(data.filter(x=>x.cur).map(x=>x.cur)).forEach(c=>{
+    const r=rates[c];
+    if(r&&r.sell>0){sp[c]={p:r.sell,d:todayVN(),src:"VCB"};apxSp[c]=sp[c];lastGood[c]=sp[c];n++}
+  });
   if(!n)throw new Error("fx");
+  saveLastGood();
+  tygiaUpdated=j.updated||"";
 }
 async function apxStock(tk){
   const px=c=>c<1000?c*1000:c;
@@ -1172,10 +1183,12 @@ async function autoPrices(){
   if(APX.busy)return;APX.busy=true;
   const now=Date.now(),FRESH=5*60000,hm=()=>new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
   let changed=false;
-  if(now-APX.g>FRESH){APX.g=now;try{await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
-  if(now-APX.f>FRESH){APX.f=now;try{await apxFx();APX.ok.fx=hm();APX.err=APX.err||{};delete APX.err.fx;changed=true}catch(e){APX.ok.fx="";APX.err=APX.err||{};APX.err.fx=String((e&&e.message)||e)}}
+  let MK=null;
+  if(now-(APX.m||0)>FRESH||!APX.mk){APX.m=now;try{MK=await apxJ(MARKET_URL+"?t="+Date.now());APX.mk=MK}catch(e){MK=null}}else MK=APX.mk;
+  if(now-APX.g>FRESH){APX.g=now;try{if(MK&&MK.gold&&MK.gold.p>0)gold={p:MK.gold.p,d:(MK.gold.d||todayVN())+" (GitHub)"};else await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
+  if(now-APX.f>FRESH){APX.f=now;try{await fetchTygia(MK);APX.ok.fx=hm();APX.err=APX.err||{};delete APX.err.fx;changed=true}catch(e){APX.ok.fx="";APX.err=APX.err||{};APX.err.fx=String((e&&e.message)||e)}}
   const tks=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))].filter(k=>now-(APX.s[k]||0)>FRESH);
-  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const v=await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
+  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const mv=MK&&MK.stocks&&MK.stocks[k];const v=mv&&mv.p>0?mv.p:await apxStock(k);sp[k]={p:Math.round(v),d:todayVN()};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
   APX.busy=false;
   if(changed){saveSp();render()}
   const all=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))];
@@ -1185,7 +1198,7 @@ async function autoPrices(){
   document.body.classList.toggle("apx-stock",sOk);
   $("gp").readOnly=!!APX.ok.gold;apxLock();
   apxNote("goldCard",APX.ok.gold?"Giá tự động (SJC mua vào), cập nhật lúc "+APX.ok.gold+".":"Chưa lấy được giá vàng tự động. Đang dùng giá ngày "+gold.d+".");
-  apxNote("fxCard",APX.ok.fx?"Tỷ giá thị trường tự động, cập nhật lúc "+APX.ok.fx+".":"Chưa lấy được tỷ giá tự động"+(APX.err&&APX.err.fx?" (lỗi: "+APX.err.fx+")":"")+". Đang dùng giá đã lưu.");
+  apxNote("fxCard",APX.ok.fx?"Tỷ giá bán ra Vietcombank (qua GitHub), cập nhật lúc "+hm()+(tygiaUpdated?" (ngân hàng: "+tygiaUpdated+")":"")+".":"Chưa lấy được tỷ giá Vietcombank"+(APX.err&&APX.err.fx?" (lỗi: "+APX.err.fx+")":"")+". Đang dùng giá đã lưu.");
   const bad=all.filter(k=>!APX.ok["s:"+k]);{const sc=$("stockCard"),n=sc&&sc.querySelector(".apx");if(n)n.remove()}
 }
 function apxLock(){
@@ -1524,8 +1537,8 @@ function renderFx(){
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
         <div>
-          <span style="color:var(--muted);display:block;margin-bottom:2px">Tỷ giá hiện tại</span>
-          <input data-fk="${esc(k)}" inputmode="decimal" placeholder="Nhập tỷ giá" autocomplete="off" aria-label="Tỷ giá của ${esc(k)}" value="${r?r.toLocaleString("vi-VN",{maximumFractionDigits:2}):""}" style="width:100%;margin:0;padding:6px 8px;min-height:36px;font-size:.95rem;font-weight:700">
+          <span style="color:var(--muted);display:block;margin-bottom:2px">Giá bán ra ngân hàng</span>
+          <input data-fk="${esc(k)}" inputmode="decimal" placeholder="Nhập giá bán ra" autocomplete="off" aria-label="Tỷ giá của ${esc(k)}" value="${r?r.toLocaleString("vi-VN",{maximumFractionDigits:2}):""}" style="width:100%;margin:0;padding:6px 8px;min-height:36px;font-size:.95rem;font-weight:700">
         </div>
         <div style="text-align:right">
           <span style="color:var(--muted);display:block;margin-bottom:2px">Giá trị quy đổi</span>
@@ -1544,7 +1557,7 @@ function renderFx(){
 }
 function updFxHint(){const r=sp[$("cur").value],q=num($("qty").value);$("fxHint").hidden=!isFx();$("fxHint").textContent=r?"Tỷ giá tự động ngày "+r.d+": 1 "+$("cur").value+" = "+r.p.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫"+(q?" · ≈ "+fmt(q*r.p):""):"Chọn ngoại tệ để tự quy đổi."}
 $("cur").onchange=updFxHint;$("qty").addEventListener("input",updFxHint);
-$("fx").onchange=e=>{const i=e.target,k=i.dataset.fk;if(!k)return;const v=parseFloat(i.value.replace(/\./g,"").replace(",","."))||0;if(v)sp[k]={p:v,d:todayVN()};else delete sp[k];saveSp();render()};
+$("fx").onchange=e=>{const i=e.target,k=i.dataset.fk;if(!k)return;const v=parseFloat(i.value.replace(/\./g,"").replace(",","."))||0;if(v)sp[k]={p:v,d:todayVN(),m:1};else delete sp[k];saveSp();render()};
 const PGS=["pgHome","pgTx"];
 // Trang chi tiết từng mục đầu tư (vàng, chứng khoán, ngoại tệ, tiết kiệm)
 const INV_CARD={"Vàng":"goldCard","Chứng khoán":"stockCard","Ngoại tệ":"fxCard","Gửi tiết kiệm":"cashCard","Tiền mặt TK chứng khoán":"cashCard"};
@@ -2070,7 +2083,7 @@ async function wkAI(r){
   for(const m of order){
     if(aiBlockedUntil[m]>Date.now())continue;
     for(const c of cfgs){
-      try{const model=getGenerativeModel(aiBackend,{model:m,systemInstruction:AI_SYSTEM,...c});const res=await withTimeout(model.generateContent(prompt),40000);const t=res.response.text();if(t)return t}
+      try{const model=getGenerativeModel(aiBackend,{model:m,systemInstruction:AI_SYSTEM,...(daily?{generationConfig:{maxOutputTokens:1200,thinkingConfig:{thinkingLevel:"LOW"}}}:{}),...c});const res=await withTimeout(model.generateContent(prompt),40000);const t=res.response.text();if(t)return t}
       catch(e){const w=aiCooldown(String(e?.message||e));if(w){aiBlockedUntil[m]=Date.now()+w;break}}
     }
   }
@@ -2191,10 +2204,11 @@ async function wkRun(manual){
     const r=wkBuildWindow(prev?prev.getTime():0,due.getTime());
     r.slot=due.getHours()>=12?"14:00":"10:00";
     r.prices=wkPrices();r.prev=wkPrevPrices(key,r.prices);
-    const quiet=r.count===0&&r.prev&&Object.values(r.prev).every(v=>Math.abs(v)<0.01);
+    const bigMove=r.prev&&Object.values(r.prev).some(v=>Math.abs(v)>=2);
+    const quiet=r.count===0&&!bigMove;
     const lastRep=wkLoad().find(x=>x.kind!=="month"&&x.key<key&&x.ai);
     if(quiet&&lastRep){
-      r.ai="Không có giao dịch mới và giá danh mục không đổi so với "+lastRep.slot+" ngày "+wkDmy(lastRep.end)+". Không cần cập nhật thêm.";
+      r.ai="_Không có giao dịch mới và giá không biến động từ 2%, giữ nguyên nhận xét lúc "+lastRep.slot+" ngày "+wkDmy(lastRep.end)+"._\n\n"+lastRep.ai;
     }else{
       r.ai=await wkAI(r);
     }
