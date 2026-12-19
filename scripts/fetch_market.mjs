@@ -1,274 +1,168 @@
-// Lấy tỉ giá thu mua ngoại tệ (ưu tiên chuyển khoản/tiền mặt Vietcombank), giá vàng SJC và giá cổ phiếu trong tickers.txt, ghi market.json
-// Chạy trên GitHub Actions. Mục nào lỗi thì giữ giá cũ trong market.json; nếu lỗi hàng loạt thì báo exit code 1 để workflow không báo xanh giả.
+// Lấy tỉ giá Vietcombank, giá vàng SJC và giá cổ phiếu, ghi ra market.json.
+// Mã cổ phiếu lấy từ tickers.txt và từ collection "tx" trong Firestore (nếu có FIREBASE_SA).
 import { readFile, writeFile } from "node:fs/promises";
+import crypto from "node:crypto";
 
 const OUT = "market.json";
-const URL_VCB = "https://portal.vietcombank.com.vn/UserControls/TVPortal.TyGia/pXML.aspx";
-const URL_GOLD = "https://vang.today/api/prices";
-const TIMEOUT_MS = 12000;
-const CONCURRENCY = 4;
+const TICKER_RE = /^[A-Z0-9]{2,5}$/;
+const UA = { "User-Agent": "Mozilla/5.0" };
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 const num = s => {
   const v = Number(String(s ?? "").replace(/,/g, ""));
   return Number.isFinite(v) && v > 0 ? v : null;
 };
+const today = () => new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
+const getJson = async url => {
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  return res.json();
+};
 
-async function fetchWithRetry(url, retries = 1) {
-  let lastErr;
-  for (let i = 0; i <= retries; i++) {
-    try {
-      const res = await fetch(url, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-          "Accept": "application/json, text/plain, */*"
-        },
-        signal: AbortSignal.timeout(TIMEOUT_MS)
-      });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      return res;
-    } catch (e) {
-      lastErr = e;
-      if (i < retries) await sleep(500 * (i + 1));
-    }
-  }
-  throw lastErr;
-}
-
-const getJson = async url => (await fetchWithRetry(url, 1)).json();
-const today = () =>
-  new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
-
-async function fetchFxVcb() {
-  const res = await fetchWithRetry(URL_VCB, 1);
+// ---------- Tỉ giá Vietcombank ----------
+async function fetchFx() {
+  const res = await fetch("https://portal.vietcombank.com.vn/UserControls/TVPortal.TyGia/pXML.aspx", {
+    headers: UA, signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error("HTTP " + res.status);
   const text = await res.text();
   const updated = (text.match(/<DateTime>([^<]*)<\/DateTime>/) || [])[1] || "";
   const rates = {};
   for (const m of text.matchAll(/<Exrate\b([^>]*)\/?>/g)) {
     const attr = name => (m[1].match(new RegExp(name + '="([^"]*)"')) || [])[1];
     const code = attr("CurrencyCode");
-    const buy = num(attr("Buy"));
-    const transfer = num(attr("Transfer"));
-    const buyRate = transfer ?? buy;
-    if (code && buyRate) {
-      rates[code] = {
-        buy: buyRate,
-        cashBuy: buy,
-        transferBuy: transfer,
-        sell: num(attr("Sell")),
-        side: transfer ? "transfer_buy" : "cash_buy"
-      };
-    }
+    const sell = num(attr("Sell"));
+    if (code && sell) rates[code] = { buy: num(attr("Buy")), transfer: num(attr("Transfer")), sell };
   }
-  if (!Object.keys(rates).length) throw new Error("không đọc được bảng tỉ giá VCB");
-  return { source: "Vietcombank (thu mua)", updated, rates };
+  if (!Object.keys(rates).length) throw new Error("không đọc được bảng tỉ giá");
+  return { source: "Vietcombank", updated, rates };
 }
 
-async function fetchFxFallback() {
-  const j = await getJson("https://open.er-api.com/v6/latest/USD");
-  const usdVnd = num(j?.rates?.VND);
-  if (!usdVnd) throw new Error("không đọc được tỉ giá dự phòng");
-  const buyUsd = Math.round(usdVnd * 0.996);
-  const rates = { USD: { buy: buyUsd, sell: Math.round(usdVnd * 1.004), side: "mid_est_buy" } };
-  for (const [code, r] of Object.entries(j.rates || {})) {
-    const rateNum = Number(r);
-    if (code !== "USD" && /^[A-Z]{3}$/.test(code) && Number.isFinite(rateNum) && rateNum > 0) {
-      rates[code] = { buy: Math.round((buyUsd / rateNum) * 100) / 100, side: "mid_est_buy" };
-    }
-  }
-  return { source: "OpenERApi (thu mua ước tính)", updated: j.time_last_update_utc || today(), rates };
-}
-
-async function fetchFx() {
-  const providers = [
-    { name: "VCB", fn: fetchFxVcb },
-    { name: "OpenERApi", fn: fetchFxFallback }
-  ];
-  let mergedRates = {};
-  let chosenSource = "";
-  let chosenUpdated = "";
-  const errors = [];
-
-  for (const p of providers) {
-    try {
-      const fx = await p.fn();
-      if (!chosenSource) {
-        chosenSource = fx.source;
-        chosenUpdated = fx.updated;
-      }
-      mergedRates = { ...fx.rates, ...mergedRates };
-      if (Object.keys(mergedRates).length >= 5) break;
-    } catch (e) {
-      errors.push(`${p.name}: ${e.message}`);
-    }
-  }
-
-  if (!Object.keys(mergedRates).length) {
-    throw new Error(errors.join(" | ") || "lỗi lấy tỉ giá");
-  }
-  return { source: chosenSource, updated: chosenUpdated, rates: mergedRates };
-}
-
-async function fetchGoldVangToday() {
-  const j = await getJson(URL_GOLD);
+// ---------- Giá vàng ----------
+async function fetchGold() {
+  const j = await getJson("https://vang.today/api/prices");
   const g = j?.prices?.SJL1L10 || j?.prices?.SJC;
   const buy = num(g?.buy);
-  if (!buy || buy < 5e7) throw new Error("không đọc được giá vàng vang.today");
-  return { p: Math.round(buy / 10), d: today() + " · SJC mua vào (vang.today)" };
+  if (!buy || buy < 5e7) throw new Error("không đọc được giá vàng");
+  return { p: Math.round(buy / 10), d: today() + " · SJC mua vào" };
 }
 
-async function fetchGoldBtnc() {
-  const j = await getJson("https://btmc.vn/api/getprice");
-  const list = Array.isArray(j?.DataList?.Data) ? j.DataList.Data : [];
-  const sjc = list.find(x => /sjc|nhẫn tròn trơn|vàng miếng/i.test(String(x?.["@n"] || x?.name || "")));
-  const rawBuy = sjc?.["@pb"] ?? sjc?.buy ?? "";
-  const cleaned = Number(String(rawBuy).replace(/[^\d.]/g, ""));
-  if (!(cleaned > 0)) throw new Error("không đọc được giá vàng BTMC");
-  const perChi = cleaned > 5e7 ? Math.round(cleaned / 10) : Math.round(cleaned);
-  return { p: perChi, d: today() + " · mua vào (BTMC)" };
+// ---------- Giá cổ phiếu ----------
+const toVnd = c => (c < 1000 ? c * 1000 : c);
+async function fetchStock(tk) {
+  try {
+    const j = await getJson(
+      "https://apipubaws.tcbs.com.vn/stock-insight/v1/stock/bars-long-term?ticker=" + tk +
+      "&type=stock&resolution=D&to=" + Math.floor(Date.now() / 1000) + "&countBack=1"
+    );
+    const c = Number(j?.data?.[j.data.length - 1]?.close);
+    if (c > 0) return { p: Math.round(toVnd(c)), d: today() };
+  } catch (e) {}
+  const j = await getJson("https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:" + tk + "&size=1");
+  const c = Number(j?.data?.[0]?.close ?? j?.data?.[0]?.adClose);
+  if (!(c > 0)) throw new Error("không đọc được giá " + tk);
+  return { p: Math.round(toVnd(c)), d: today() };
 }
 
-async function fetchGold() {
-  const sources = [
-    { name: "vang.today", fn: fetchGoldVangToday },
-    { name: "BTMC", fn: fetchGoldBtnc }
-  ];
-  let lastErr;
-  for (const s of sources) {
-    try {
-      return await s.fn();
-    } catch (e) {
-      lastErr = e;
-      console.log(`Nguồn vàng ${s.name} lỗi:`, e.message);
+// ---------- Đọc Firestore bằng REST (không cần thư viện) ----------
+const b64url = buf => Buffer.from(buf).toString("base64url");
+
+async function firebaseToken(sa) {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const claims = b64url(JSON.stringify({
+    iss: sa.client_email,
+    scope: "https://www.googleapis.com/auth/datastore",
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600,
+  }));
+  const signer = crypto.createSign("RSA-SHA256");
+  signer.update(head + "." + claims);
+  const sig = b64url(signer.sign(sa.private_key));
+  const res = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: head + "." + claims + "." + sig,
+    }),
+  });
+  const j = await res.json();
+  if (!j.access_token) throw new Error("không lấy được token: " + (j.error_description || j.error));
+  return j.access_token;
+}
+
+async function firestoreTickers(sa) {
+  const token = await firebaseToken(sa);
+  const base = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents/tx`;
+  const found = new Set();
+  let pageToken = "";
+  do {
+    const res = await fetch(base + "?pageSize=300" + (pageToken ? "&pageToken=" + pageToken : ""), {
+      headers: { Authorization: "Bearer " + token },
+    });
+    if (!res.ok) throw new Error("Firestore HTTP " + res.status);
+    const j = await res.json();
+    for (const d of j.documents || []) {
+      const f = d.fields || {};
+      const tk = String(f.tk?.stringValue || "").trim().toUpperCase();
+      if (f.t?.stringValue === "inv" && TICKER_RE.test(tk)) found.add(tk);
     }
-  }
-  throw lastErr || new Error("lỗi lấy giá vàng");
+    pageToken = j.nextPageToken || "";
+  } while (pageToken);
+  return found;
 }
 
-const pxNorm = c => (c < 1000 ? c * 1000 : c);
+// ---------- Chương trình chính ----------
+async function loadTickers() {
+  const set = new Set();
+  const txt = await readFile("tickers.txt", "utf8").catch(() => "");
+  txt.split(/\r?\n/).map(t => t.trim().toUpperCase()).forEach(t => TICKER_RE.test(t) && set.add(t));
+  console.log("Mã từ tickers.txt:", set.size);
 
-async function stockFromTcbs(tk) {
-  const j = await getJson(
-    "https://apipubaws.tcbs.com.vn/stock-insight/v1/stock/bars-long-term?ticker=" +
-      encodeURIComponent(tk) + "&type=stock&resolution=D&to=" + Math.floor(Date.now() / 1000) + "&countBack=1"
-  );
-  const a = Number(j?.data?.[j.data.length - 1]?.close);
-  if (!(a > 0)) throw new Error("TCBS rỗng");
-  return { p: Math.round(pxNorm(a)), d: today(), src: "TCBS" };
-}
-
-async function stockFromVndirect(tk) {
-  const j = await getJson(
-    "https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:" + encodeURIComponent(tk) + "&size=1"
-  );
-  const d = j?.data?.[0];
-  const c = Number(d?.close ?? d?.adClose);
-  if (!(c > 0)) throw new Error("VNDirect rỗng");
-  return { p: Math.round(pxNorm(c)), d: today(), src: "VNDirect" };
-}
-
-async function stockFromSsi(tk) {
-  const j = await getJson(
-    "https://iboard-query.ssi.com.vn/stock/" + encodeURIComponent(tk)
-  );
-  const m = Number(j?.data?.matchedPrice ?? j?.data?.closePrice ?? j?.data?.refPrice);
-  if (!(m > 0)) throw new Error("SSI rỗng");
-  return { p: Math.round(pxNorm(m)), d: today(), src: "SSI" };
-}
-
-async function stockFromCafef(tk) {
-  const j = await getJson(
-    "https://cafef.vn/du-lieu/Ajax/PageNew/DataHistory/PriceHistory.ashx?Symbol=" +
-      encodeURIComponent(tk) + "&StartDate=&EndDate=&PageIndex=1&PageSize=1"
-  );
-  const row = j?.Data?.Data?.[0];
-  const closeVal = Number(String(row?.GiaDongCua ?? row?.GiaDieuChinh ?? "").replace(/,/g, ""));
-  if (!(closeVal > 0)) throw new Error("CafeF rỗng");
-  return { p: Math.round(pxNorm(closeVal)), d: today(), src: "CafeF" };
-}
-
-const STOCK_SOURCES = [stockFromTcbs, stockFromVndirect, stockFromSsi, stockFromCafef];
-
-async function fetchStock(tk, oldPriceObj) {
-  const errs = [];
-  for (const fn of STOCK_SOURCES) {
+  if (process.env.FIREBASE_SA) {
     try {
-      const res = await fn(tk);
-      if (oldPriceObj?.p > 0) {
-        const ratio = res.p / oldPriceObj.p;
-        if (ratio > 1.25 || ratio < 0.75) {
-          errs.push(`${res.src} lệch bất thường (${res.p} vs ${oldPriceObj.p})`);
-          continue;
-        }
-      }
-      return res;
+      const sa = JSON.parse(process.env.FIREBASE_SA);
+      const fromApp = await firestoreTickers(sa);
+      console.log("Mã từ app (Firestore):", fromApp.size);
+      fromApp.forEach(t => set.add(t));
     } catch (e) {
-      errs.push(e.message);
+      console.log("Lỗi đọc Firestore:", e.message);
     }
+  } else {
+    console.log("Không có FIREBASE_SA, chỉ dùng tickers.txt");
   }
-  throw new Error(errs.join(" / ") || "không đọc được giá " + tk);
+  return [...set];
 }
 
 async function main() {
   let old = {};
   try { old = JSON.parse(await readFile(OUT, "utf8")); } catch (e) {}
 
-  const tickers = (await readFile("tickers.txt", "utf8").catch(() => ""))
-    .split(/\r?\n/).map(t => t.trim().toUpperCase()).filter(t => /^[A-Z0-9]{2,5}$/.test(t));
+  const tickers = await loadTickers();
+  console.log("Tổng số mã cổ phiếu cần lấy:", tickers.length);
 
-  const next = { fx: old.fx, gold: old.gold, stocks: { ...(old.stocks || {}) } };
+  const next = { fx: old.fx, gold: old.gold, stocks: {} };
+  try { next.fx = await fetchFx(); } catch (e) { console.log("Lỗi tỉ giá:", e.message); }
+  try { next.gold = await fetchGold(); } catch (e) { console.log("Lỗi vàng:", e.message); }
 
-  let fxOk = false;
-  let goldOk = false;
-  let stockOkCount = 0;
-
-  try {
-    next.fx = await fetchFx();
-    fxOk = true;
-    console.log("Tỉ giá thu mua OK:", next.fx.source);
-  } catch (e) {
-    console.log("Tỉ giá lỗi, giữ giá cũ:", e.message);
-  }
-
-  try {
-    next.gold = await fetchGold();
-    goldOk = true;
-    console.log("Vàng OK:", next.gold.d, next.gold.p);
-  } catch (e) {
-    console.log("Vàng lỗi, giữ giá cũ:", e.message);
-  }
-
-  const queue = [...tickers];
-  const worker = async () => {
-    while (queue.length) {
-      const tk = queue.shift();
-      try {
-        const prevObj = next.stocks[tk];
-        next.stocks[tk] = await fetchStock(tk, prevObj);
-        stockOkCount++;
-        console.log(`${tk}: ${next.stocks[tk].p} (${next.stocks[tk].src})`);
-      } catch (e) {
-        console.log(`${tk} lỗi, giữ giá cũ:`, e.message);
-      }
-      await sleep(150);
+  for (const tk of tickers) {
+    try {
+      next.stocks[tk] = await fetchStock(tk);
+    } catch (e) {
+      console.log("Lỗi mã", tk + ":", e.message);
+      if (old.stocks?.[tk]) next.stocks[tk] = old.stocks[tk]; // giữ giá cũ nếu lỗi
     }
-  };
-  await Promise.all(Array.from({ length: Math.min(CONCURRENCY, Math.max(1, queue.length)) }, worker));
-
-  Object.keys(next.stocks).forEach(k => { if (!tickers.includes(k)) delete next.stocks[k]; });
-
-  if (!fxOk && !goldOk && stockOkCount === 0) {
-    console.error("Thất bại toàn bộ nguồn lấy giá (tỉ giá, vàng, cổ phiếu đều lỗi).");
-    process.exit(1);
   }
 
-  const { fetchedAt: _oldAt, ...oldClean } = old;
-  const body = JSON.stringify(next, null, 2);
-  const oldBody = JSON.stringify(oldClean, null, 2);
-  if (body === oldBody) { console.log("Không có thay đổi."); return; }
-  const outPayload = JSON.stringify({ ...next, fetchedAt: new Date().toISOString() }, null, 2) + "\n";
-  await writeFile(OUT, outPayload);
+  const stripped = JSON.stringify({ ...old, fetchedAt: undefined }, null, 2);
+  const body = JSON.stringify({ ...next, fetchedAt: undefined }, null, 2);
+  if (body === stripped) { console.log("Không có thay đổi."); return; }
+  await writeFile(OUT, JSON.stringify({ ...next, fetchedAt: new Date().toISOString() }, null, 2) + "\n");
   console.log("Đã ghi market.json.");
 }
 
-main();
+main().catch(e => {
+  console.error("Lỗi không xác định:", e);
+  process.exit(1);
+});
