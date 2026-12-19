@@ -2300,9 +2300,7 @@ async function wkRun(manual){
 $("wkOpen").onclick=()=>{wkKind="day";wkOpenWith();if(!wkLoad().some(x=>x.kind!=="month"))wkRun(true)};
 $("wkClose").onclick=()=>{$("wkOv").hidden=true};
 $("wkOv").addEventListener("click",e=>{if(e.target===$("wkOv"))$("wkOv").hidden=true});
-setTimeout(()=>wkRun(false),4000);
-setInterval(()=>{wkRun(false);wkRunMonth(false);wkFillMissingAI()},5*60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRun(false)});
+/* Không tự gọi Gemini khi mở app: báo cáo chỉ tạo khi bạn bấm mở */
 
 
 
@@ -2335,9 +2333,9 @@ async function wkRunMonth(manual){
     else wkOpenWith(key);
   }finally{wkBusy=false}
 }
-setTimeout(()=>wkRunMonth(false),6000);
 
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkRunMonth(false)});
+
+
 
 /* ===== Thông báo biến động số dư khi có thay đổi ===== */
 const SD_KEY="thongBaoSoDu";
