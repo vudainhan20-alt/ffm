@@ -1913,7 +1913,7 @@ async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
       // Với câu hỏi thông thường: vẫn có thể dự phòng không Search nếu công cụ tìm kiếm lỗi.
       let text;
       try {
-        text = await streamReply(name, messageToSend, waitEl, true, requireSearch);
+        text = await streamReply(name, messageToSend, waitEl, false, false); /* tạm tắt tìm web */
       } catch (e) {
         const msg = String(e?.message || e);
         if (requireSearch || navigator.onLine === false || aiCooldown(msg)) throw e;
@@ -2033,7 +2033,7 @@ async function sendAi() {
       "\nDỮ LIỆU TÀI CHÍNH TÓM TẮT TỪ FFM (VND, chỉ dùng để phân tích riêng khi liên quan; không tiết lộ lại nếu câu hỏi không cần):\n" +
       financialContext + marketBlock + "\n\nYÊU CẦU NGƯỜI DÙNG: " + prompt + searchInstruction;
 
-    const answer = await askWithFallback(messageToSend, wait, needLiveSearch);
+    const answer = await askWithFallback(messageToSend, wait, false);
     if (needLiveSearch) { aiSearchUse(); if (wait._groundingMetadata) aiCacheSet(prompt, answer); }
     wait.innerHTML = mdToHtml(answer);
     if (wait._groundingMetadata) renderAiGrounding(wait, wait._groundingMetadata);
