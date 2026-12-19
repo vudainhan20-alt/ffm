@@ -393,7 +393,7 @@ body.apx-gold #gpView{display:block}
 #aiOv .ai-dots i:nth-child(3){animation-delay:.3s}
 @keyframes aiDot{0%,80%,100%{transform:translateY(0);opacity:.35}40%{transform:translateY(-4px);opacity:1}}
 @media (prefers-reduced-motion: reduce){#aiOv .ai-dots i{animation:none;opacity:.7}}
-</style>
+#goldCard,#stockCard,#fxCard,#cashCard{background:var(--cat)}:root{--cat:#e6ece8}@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--cat:#0d1511}}:root[data-theme="dark"]{--cat:#0d1511}</style>
 </head>
 <body>
 <div class="wrap">
@@ -796,7 +796,7 @@ function renderStock(){
         </div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--surface);margin-bottom:10px;font-size:.82rem">
         <div>
           <span style="color:var(--muted);display:block;margin-bottom:2px">Giá thị trường</span>
           <input data-k="${esc(k)}" inputmode="numeric" placeholder="Nhập giá" autocomplete="off" aria-label="Giá hiện tại của ${esc(k)}" value="${pr?pr.toLocaleString("vi-VN"):""}" style="width:100%;margin:0;padding:6px 8px;min-height:36px;font-size:.95rem;font-weight:700">
@@ -1527,9 +1527,7 @@ function renderFx(){
               <div style="color:var(--ink);font-weight:500">${x.date.split("-").reverse().join("/")} · ${q.toLocaleString("vi-VN")} ${esc(k)}</div>
               ${x.note?`<div style="font-size:.76rem">${esc(x.note)}</div>`:""}
             </div>
-            <div style="text-align:right;white-space:nowrap">
-              ${lp===null?'<span style="font-size:.78rem">—</span>':`<b class="${lp<0?"out":"in"}">${lp<0?"−":"+"}${fmt(Math.abs(lp))}</b>`}
-            </div>
+            
             <span style="white-space:nowrap">
               ${x.sell?"":`<button class="del" style="min-width:34px;min-height:34px;padding:2px" data-edit="${x.id}" aria-label="Sửa">✎</button>`}
               <button class="del" style="min-width:34px;min-height:34px;padding:2px" data-id="${x.id}" aria-label="Xóa">×</button>
@@ -1549,7 +1547,7 @@ function renderFx(){
         </div>
         
       </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--surface);margin-bottom:10px;font-size:.82rem">
         <div>
           <span style="color:var(--muted);display:block;margin-bottom:2px">Giá thu mua ngân hàng</span>
           <b data-fk="${esc(k)}" style="display:block;font-size:1rem;padding:6px 0">${r?r.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫":"—"}</b>
