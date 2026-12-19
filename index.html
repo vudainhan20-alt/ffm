@@ -786,7 +786,7 @@ function renderStock(){
             <b style="font-size:1.2rem;letter-spacing:-.02em">${esc(k)}</b>
             <span style="font-size:.85rem;color:var(--muted);font-weight:600">${o.q.toLocaleString("vi-VN")} cp</span>
           </div>
-          <div class="sub" style="margin:2px 0 0;font-size:.75rem">${sp[k]?(sp[k].est?"Tạm tính theo giá mua":(SP0[k]&&sp[k].p===SP0[k].p&&sp[k].d===SP0[k].d&&!apxSp[k]?"Giá mặc định ngày "+sp[k].d+" · chưa cập nhật":"Giá lúc "+sp[k].d+(stalePx(k)?" · cũ":""))):"Chưa có giá thị trường"}</div>
+          <div class="sub" style="margin:2px 0 0;font-size:.75rem">${sp[k]?(sp[k].est?"Tạm tính theo giá mua":(SP0[k]&&sp[k].p===SP0[k].p&&sp[k].d===SP0[k].d&&!apxSp[k]?"Giá mặc định ngày "+sp[k].d+" · chưa cập nhật":"Giá lúc "+sp[k].d+(sp[k].src?" ("+sp[k].src+")":"")+(stalePx(k)?" · cũ":""))):"Chưa có giá thị trường"}</div>
         </div>
         <div style="text-align:right">
           ${pr?`<b class="${cls}" style="font-size:1.05rem;display:block">${sn}${fmt(Math.abs(pl))}</b>
@@ -1200,7 +1200,7 @@ async function autoPrices(){
   if(now-APX.g>FRESH){APX.g=now;try{if(MK&&MK.gold&&MK.gold.p>0)gold={p:MK.gold.p,d:(MK.gold.d||todayVN())+" (GitHub)"};else await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
   if(now-APX.f>FRESH){APX.f=now;try{await fetchTygia(MK);APX.ok.fx=hm();APX.err=APX.err||{};delete APX.err.fx;changed=true}catch(e){APX.ok.fx="";APX.err=APX.err||{};APX.err.fx=String((e&&e.message)||e)}}
   const tks=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))].filter(k=>now-(APX.s[k]||0)>FRESH);
-  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const mv=MK&&MK.stocks&&MK.stocks[k];const fromMk=!!(mv&&mv.p>0);const v=fromMk?mv.p:await apxStock(k);sp[k]={p:Math.round(v),d:fromMk&&MK.fetchedAt?fmtVN(MK.fetchedAt):nowVN(),t:fromMk&&MK.fetchedAt?Date.parse(MK.fetchedAt):Date.now()};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
+  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const mv=MK&&MK.stocks&&MK.stocks[k];const mvOk=!!(mv&&mv.p>0);const mvFresh=mvOk&&mv.t&&Date.now()-Date.parse(mv.t)<2*3600e3;let v,fromMk;if(mvFresh){v=mv.p;fromMk=true}else{try{v=await apxStock(k);fromMk=false}catch(e){if(!mvOk)throw e;v=mv.p;fromMk=true}}sp[k]={p:Math.round(v),d:fromMk?(mv.t?fmtVN(mv.t):(mv.d||"không rõ ngày")):nowVN(),t:fromMk?(mv.t?Date.parse(mv.t):0):Date.now(),src:fromMk?"từ GitHub":"từ nguồn dự phòng"};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
   APX.busy=false;
   if(changed){saveSp();render()}
   const all=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))];
