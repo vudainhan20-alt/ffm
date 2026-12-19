@@ -605,7 +605,7 @@ const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("vi-VN")+" ₫";
 function load(){try{data=JSON.parse(localStorage.getItem("sothuchi")||"[]")}catch(e){data=[]}}
 let DB=null,lastTx={},lastSn={},lastCfg="";
-function save(){if(DB)return pushDb();try{localStorage.setItem("sothuchi",JSON.stringify(data))}catch(e){}}
+function save(){setTimeout(()=>autoPrices(),0);if(DB)return pushDb();try{localStorage.setItem("sothuchi",JSON.stringify(data))}catch(e){}}
 function today(){const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function updChi(){$("chi").hidden=!(type==="inv"&&$("cat").value==="Vàng");$("who").hidden=!(type==="debt"&&$("cat").value==="Vay người quen");updWho();const st=type==="inv"&&$("cat").value==="Chứng khoán";$("sdir").hidden=!(type==="inv"&&["Gửi tiết kiệm","Tiền mặt TK chứng khoán"].includes($("cat").value));$("tk").hidden=$("qty").hidden=$("src").hidden=!st;const isGold=type==="inv"&&$("cat").value==="Vàng";$("chi").hidden=!isGold;const fx0=isFx();$("cur").hidden=!fx0;$("qty").hidden=!(st||fx0);$("px").hidden=!(st||isGold);$("amount").hidden=fx0;$("qty").placeholder=fx0?"Số lượng ngoại tệ":"Số lượng cổ phiếu";$("px").placeholder=isGold?"Giá mua / chỉ (₫)":fx0?"Tỷ giá (₫ / 1 đơn vị)":"Giá mua / cổ phiếu (₫)";updTk();updFxHint();$("pastBox").hidden=type!=="inv"&&type!=="debt"&&!fx0;$("pastTx").textContent=fx0?"Đổi từ tiền mặt (trừ quỹ)":type==="debt"?"Nợ / khoản vay từ trước, không trừ quỹ":"Đã đầu tư từ trước, không trừ quỹ"}
 const VN30=["ACB","BCM","BID","BVH","CTG","FPT","GAS","GVR","HDB","HPG","MBB","MSN","MWG","PLX","POW","SAB","SHB","SSB","SSI","STB","TCB","TPB","VCB","VHM","VIB","VIC","VJC","VNM","VPB","VRE"];
@@ -1192,7 +1192,7 @@ function apxNote(card,txt){
   n.textContent=txt;
 }
 async function autoPrices(){
-  if(APX.busy)return;APX.busy=true;
+  const _n=Date.now();if(APX.busy&&_n-(APX.bt||0)<60000)return;APX.busy=true;APX.bt=_n;
   const now=Date.now(),FRESH=5*60000,hm=()=>new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
   let changed=false;
   let MK=null;
