@@ -614,7 +614,7 @@ const isStock=()=>type==="inv"&&$("cat").value==="Chứng khoán";const isFx=()=
 function fmtIn(el){const v=num(el.value);el.value=v?v.toLocaleString("vi-VN"):""}
 function autoAmt(){const isGold=type==="inv"&&$("cat").value==="Vàng";const t=Math.round((isGold?(parseFloat(String($("chi").value).replace(",","."))||0):num($("qty").value))*num($("px").value));if(t)$("amount").value=t.toLocaleString("vi-VN")}
 function saveSp(){if(DB)return pushDb();try{localStorage.setItem("giacp",JSON.stringify(sp))}catch(e){}}
-function stalePx(k){const t=sp[k]&&sp[k].t;return !t||Date.now()-t>36*3600e3}function nowVN(){return new Date().toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric"})}function fmtVN(iso){const t=new Date(iso);return isNaN(t)?nowVN():t.toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric"})}function todayVN(){const d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
+function stalePx(k){const t=sp[k]&&sp[k].t;return !t||Date.now()-t>36*3600e3}function tgFmt(x){const t=new Date(x);return isNaN(t)?x:fmtVN(t.toISOString())}function nowVN(){return new Date().toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric"})}function fmtVN(iso){const t=new Date(iso);return isNaN(t)?nowVN():t.toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric"})}function todayVN(){const d=new Date();return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+"/"+d.getFullYear()}
 function updTk(){
   const q=$("tk").value.trim().toUpperCase();
   const used=[...new Set(data.filter(x=>x.tk).map(x=>x.tk))];
@@ -1168,7 +1168,7 @@ async function fetchTygia(MK){
   let n=0;
   new Set(data.filter(x=>x.cur).map(x=>x.cur)).forEach(c=>{
     const r=rates[c];
-    if(r&&r.buy>0){sp[c]={p:r.buy,d:todayVN(),src:"VCB (thu mua)"};apxSp[c]=sp[c];lastGood[c]=sp[c];n++}
+    if(r&&r.buy>0){sp[c]={p:r.buy,d:(MK&&MK.fx&&MK.fx.updated?tgFmt(MK.fx.updated):todayVN()),src:"VCB (thu mua)"};apxSp[c]=sp[c];lastGood[c]=sp[c];n++}
   });
   if(!n)throw new Error("fx");
   saveLastGood();
@@ -1210,7 +1210,7 @@ async function autoPrices(){
   document.body.classList.toggle("apx-stock",sOk);
   $("gp").readOnly=!!APX.ok.gold;apxLock();
   apxNote("goldCard",APX.ok.gold?"Giá tự động (SJC mua vào), cập nhật lúc "+APX.ok.gold+".":"Chưa lấy được giá vàng tự động. Đang dùng giá ngày "+gold.d+".");
-  apxNote("fxCard",APX.ok.fx?"Tỷ giá thu mua Vietcombank (qua GitHub), cập nhật lúc "+hm()+(tygiaUpdated?" (ngân hàng: "+tygiaUpdated+")":"")+".":"Chưa lấy được tỷ giá Vietcombank"+(APX.err&&APX.err.fx?" (lỗi: "+APX.err.fx+")":"")+". Đang dùng giá đã lưu.");
+  apxNote("fxCard",APX.ok.fx?"Tỷ giá thu mua Vietcombank (từ GitHub). Lấy lúc "+(MK&&MK.fx&&MK.fx.t?fmtVN(MK.fx.t):(MK&&MK.fetchedAt?fmtVN(MK.fetchedAt):hm()))+(tygiaUpdated?" · ngân hàng cập nhật: "+tgFmt(tygiaUpdated):"")+".":"Chưa lấy được tỷ giá Vietcombank"+(APX.err&&APX.err.fx?" (lỗi: "+APX.err.fx+")":"")+". Đang dùng giá đã lưu.");
   const bad=all.filter(k=>!APX.ok["s:"+k]);{const sc=$("stockCard"),n=sc&&sc.querySelector(".apx");if(n)n.remove()}
 }
 function apxLock(){
@@ -1543,14 +1543,14 @@ function renderFx(){
             <b style="font-size:1.2rem;letter-spacing:-.02em">${esc(k)}</b>
             <span style="font-size:.85rem;color:var(--muted);font-weight:600">${o.q.toLocaleString("vi-VN")}</span>
           </div>
-          <div class="sub" style="margin:2px 0 0;font-size:.75rem">${r?"Tỷ giá ngày "+esc(sp[k].d):"Chưa có tỷ giá cho mã này"}</div>
+          <div class="sub" style="margin:2px 0 0;font-size:.75rem">${r?"Ngân hàng cập nhật "+esc(sp[k].d)+" · "+esc(sp[k].src||""):"Chưa có tỷ giá cho mã này"}</div>
         </div>
         
       </div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:var(--bg);margin-bottom:10px;font-size:.82rem">
         <div>
           <span style="color:var(--muted);display:block;margin-bottom:2px">Giá thu mua ngân hàng</span>
-          <input data-fk="${esc(k)}" inputmode="decimal" placeholder="Nhập giá thu mua" autocomplete="off" aria-label="Tỷ giá của ${esc(k)}" value="${r?r.toLocaleString("vi-VN",{maximumFractionDigits:2}):""}" style="width:100%;margin:0;padding:6px 8px;min-height:36px;font-size:.95rem;font-weight:700">
+          <b data-fk="${esc(k)}" style="display:block;font-size:1rem;padding:6px 0">${r?r.toLocaleString("vi-VN",{maximumFractionDigits:2})+" ₫":"—"}</b>
         </div>
         <div style="text-align:right">
           <span style="color:var(--muted);display:block;margin-bottom:2px">Giá trị quy đổi</span>
