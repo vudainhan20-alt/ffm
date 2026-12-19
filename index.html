@@ -1895,6 +1895,7 @@ async function streamReply(modelName, messageToSend, waitEl, useSearch = true, r
 
 // Thời gian tạm nghỉ một model tùy loại lỗi
 function aiCooldown(msg) {
+  if (/per.?day|perday|daily/i.test(msg)) return 6 * 3600000; // hết hạn mức ngày
   if (/429|quota|exhausted|rate.?limit/i.test(msg)) return 10 * 60000;
   if (/404|not.?found|billing|blaze/i.test(msg)) return 24 * 3600000;
   if (/500|502|503|overloaded|unavailable/i.test(msg)) return 60000;
@@ -1930,11 +1931,7 @@ async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
       lastErr = err;
       if (navigator.onLine === false) break;
       const msg = String(err?.message || err);
-      if (/429|quota|exhausted|rate.?limit/i.test(msg)) {
-        // Hạn mức là của cả dự án: dừng toàn bộ, không thử model khác
-        AI_MODELS.forEach(m => { aiBlockedUntil[m] = Date.now() + 60 * 60000; });
-        throw err;
-      }
+      // Hạn mức (429) tính riêng cho từng mô hình: chỉ tạm nghỉ mô hình này rồi thử mô hình kế tiếp
       const wait = aiCooldown(msg);
       if (wait) aiBlockedUntil[name] = Date.now() + wait;
     }
