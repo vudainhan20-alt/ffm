@@ -2148,8 +2148,7 @@ function wkPrevPrices(key,prices){
   Object.keys(prices).forEach(k=>{if(prev.prices[k])out[k]=(prices[k]-prev.prices[k])/prev.prices[k]*100});
   return out;
 }
-async function wkAI(r){
-  if(!aiBackend)return"";
+async function wkAI(r){   if(!aiBackend||r.kind!=="month")return""; /* Tạm tắt báo cáo ngày để tiết kiệm hạn mức */
   const daily=r.kind!=="month";
   const prompt=daily
     ?"Bạn là trợ lý tin tức tài chính cá nhân. Viết báo cáo bằng tiếng Việt cho lần báo cáo lúc "+r.slot+" ngày "+wkDmy(r.end)+", chỉ gồm hai phần: (1) Tin tức tài chính và thị trường hôm nay: VN-Index, lãi suất, tỷ giá USD/VND, giá vàng, tin kinh tế vĩ mô và tin quốc tế có ảnh hưởng đến Việt Nam. (2) Tin liên quan trực tiếp đến từng mục trong danh sách 'gia' (mã cổ phiếu, ngoại tệ, vàng), ghi theo từng mục; nếu không có tin mới thì ghi 'không có tin mới'. Với mỗi tin, nêu nguồn và thời điểm; "+(search?"tìm trên web và không bịa.":"không cần tìm kiếm mới, tập trung vào biến động giá danh mục và không bịa.")+" Cuối cùng nêu 1 đến 2 nhận định về tác động có thể có lên danh mục, ghi rõ là nhận định, không khuyên mua bán cụ thể. Dữ liệu danh mục: "+JSON.stringify({gia:r.prices||{},thayDoiSoVoiBaoCaoTruoc:r.prev||null})
