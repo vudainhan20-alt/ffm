@@ -730,7 +730,8 @@ function renderStock(){
   }
 
   let tc=0,tv=0,sv=0;
-  const rows=ks.map(k=>{
+    const svTotal=ks.reduce((t,k)=>{const o=g[k],p=sp[k]?sp[k].p:0;return t+(p?o.q*p:o.c)},0);
+   const rows=ks.map(k=>{
     const o=g[k],avg=o.q?o.c/o.q:0,pr=sp[k]?sp[k].p:0;
     sv+=pr?o.q*pr:o.c;
     const val=o.q*pr,pl=val-o.c,pcn=o.c?pl/o.c*100:0;
@@ -821,7 +822,7 @@ function renderStock(){
           <button type="button" class="chip" data-sell="${esc(k)}">Bán</button>
           <button type="button" class="chip" data-div="${esc(k)}" style="background:color-mix(in srgb,var(--in) 14%,transparent);color:var(--in);font-weight:600">+ Cổ tức</button>
         </div>
-        <span style="font-size:.78rem;color:var(--muted)">Tỉ trọng: ${sv?((pr?val:o.c)/sv*100).toFixed(1)+"%":"—"}</span>
+        <span style="font-size:.78rem;color:var(--muted)">Tỉ trọng: ${svTotal?((pr?val:o.c)/svTotal*100).toFixed(1)+"%":"—"}</span>
       </div>
 
       ${lots}
