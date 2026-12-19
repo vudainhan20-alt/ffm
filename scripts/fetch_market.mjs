@@ -79,12 +79,26 @@ async function fetchTcbs(tk) {
   return { p: Math.round(toVnd(c)), d: today() };
 }
 
+// Nguồn 3: VNDirect (có cả mã UPCoM như MBS)
+async function fetchVndirect(tk) {
+  const res = await fetch(
+    "https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:" + tk + "&size=1",
+    { headers: UA, signal: AbortSignal.timeout(12000) }
+  );
+  if (!res.ok) throw new Error("VNDirect HTTP " + res.status);
+  const j = await res.json();
+  const d = j?.data?.[0];
+  const c = Number(d?.close ?? d?.adClose);
+  if (!(c > 0)) throw new Error("VNDirect không có giá");
+  return { p: Math.round(toVnd(c)), d: today() };
+}
+
 async function fetchStock(tk) {
-  try { return await fetchYahoo(tk); } catch (e1) {
-    try { return await fetchTcbs(tk); } catch (e2) {
-      throw new Error("Yahoo: " + e1.message + " | TCBS: " + e2.message);
-    }
+  const errs = [];
+  for (const [name, fn] of [["Yahoo", fetchYahoo], ["TCBS", fetchTcbs], ["VNDirect", fetchVndirect]]) {
+    try { return await fn(tk); } catch (e) { errs.push(name + ": " + e.message); }
   }
+  throw new Error(errs.join(" | "));
 }
 
 // ---------- Đọc Firestore bằng REST (không cần thư viện) ----------
