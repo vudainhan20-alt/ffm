@@ -178,7 +178,7 @@ async function main() {
     const batch = tickers.slice(i, i + BATCH);
     await Promise.all(batch.map(async tk => {
       try {
-        next.stocks[tk] = await fetchStock(tk);
+        next.stocks[tk] = { ...(await fetchStock(tk)), t: new Date().toISOString() };
       } catch (e) {
         console.log("Lỗi mã", tk + ":", e.message);
         if (old.stocks?.[tk]) next.stocks[tk] = old.stocks[tk]; // giữ giá cũ nếu lỗi
