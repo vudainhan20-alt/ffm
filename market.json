@@ -1,7 +1,7 @@
 {
   "fx": {
     "source": "Vietcombank",
-    "updated": "12/19/2026 11:12:54 AM",
+    "updated": "12/19/2026 11:26:29 AM",
     "rates": {
       "AUD": {
         "buy": 16429.21,
@@ -110,5 +110,5 @@
     "d": "19/12/2026 · SJC mua vào"
   },
   "stocks": {},
-  "fetchedAt": "2026-12-19T04:22:03.672Z"
+  "fetchedAt": "2026-12-19T04:30:22.466Z"
 }
