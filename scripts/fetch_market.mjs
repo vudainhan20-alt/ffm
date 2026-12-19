@@ -1,5 +1,6 @@
 // Lấy tỉ giá Vietcombank, giá vàng SJC và giá cổ phiếu, ghi ra market.json.
-// Mã cổ phiếu lấy từ tickers.txt và từ collection "tx" trong Firestore (nếu có FIREBASE_SA).
+// Mã cổ phiếu lấy từ collection "tx" trong Firestore: chỉ các mã còn nắm giữ (tổng qty > 0).
+// Nếu không đọc được Firestore thì dùng tickers.txt.
 import { readFile, writeFile } from "node:fs/promises";
 import crypto from "node:crypto";
 
@@ -13,7 +14,7 @@ const num = s => {
 };
 const today = () => new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 const getJson = async url => {
-  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(12000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 };
@@ -21,7 +22,7 @@ const getJson = async url => {
 // ---------- Tỉ giá Vietcombank ----------
 async function fetchFx() {
   const res = await fetch("https://portal.vietcombank.com.vn/UserControls/TVPortal.TyGia/pXML.aspx", {
-    headers: UA, signal: AbortSignal.timeout(8000),
+    headers: UA, signal: AbortSignal.timeout(12000),
   });
   if (!res.ok) throw new Error("HTTP " + res.status);
   const text = await res.text();
@@ -48,19 +49,42 @@ async function fetchGold() {
 
 // ---------- Giá cổ phiếu ----------
 const toVnd = c => (c < 1000 ? c * 1000 : c);
-async function fetchStock(tk) {
-  try {
-    const j = await getJson(
-      "https://apipubaws.tcbs.com.vn/stock-insight/v1/stock/bars-long-term?ticker=" + tk +
-      "&type=stock&resolution=D&to=" + Math.floor(Date.now() / 1000) + "&countBack=1"
-    );
-    const c = Number(j?.data?.[j.data.length - 1]?.close);
-    if (c > 0) return { p: Math.round(toVnd(c)), d: today() };
-  } catch (e) {}
-  const j = await getJson("https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:" + tk + "&size=1");
-  const c = Number(j?.data?.[0]?.close ?? j?.data?.[0]?.adClose);
-  if (!(c > 0)) throw new Error("không đọc được giá " + tk);
+const UA_BROWSER = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36" };
+
+// Nguồn 1: Yahoo Finance (mã VN có đuôi .VN, giá tính bằng VND)
+async function fetchYahoo(tk) {
+  const res = await fetch(
+    "https://query1.finance.yahoo.com/v8/finance/chart/" + tk + ".VN?range=5d&interval=1d",
+    { headers: UA_BROWSER, signal: AbortSignal.timeout(12000) }
+  );
+  if (!res.ok) throw new Error("Yahoo HTTP " + res.status);
+  const j = await res.json();
+  const r = j?.chart?.result?.[0];
+  const c = Number(r?.meta?.regularMarketPrice ?? r?.indicators?.quote?.[0]?.close?.filter(Boolean).pop());
+  if (!(c > 0)) throw new Error("Yahoo không có giá");
   return { p: Math.round(toVnd(c)), d: today() };
+}
+
+// Nguồn 2: TCBS
+async function fetchTcbs(tk) {
+  const res = await fetch(
+    "https://apipubaws.tcbs.com.vn/stock-insight/v1/stock/bars-long-term?ticker=" + tk +
+    "&type=stock&resolution=D&to=" + Math.floor(Date.now() / 1000) + "&countBack=1",
+    { headers: UA, signal: AbortSignal.timeout(12000) }
+  );
+  if (!res.ok) throw new Error("TCBS HTTP " + res.status);
+  const j = await res.json();
+  const c = Number(j?.data?.[j.data.length - 1]?.close);
+  if (!(c > 0)) throw new Error("TCBS không có giá");
+  return { p: Math.round(toVnd(c)), d: today() };
+}
+
+async function fetchStock(tk) {
+  try { return await fetchYahoo(tk); } catch (e1) {
+    try { return await fetchTcbs(tk); } catch (e2) {
+      throw new Error("Yahoo: " + e1.message + " | TCBS: " + e2.message);
+    }
+  }
 }
 
 // ---------- Đọc Firestore bằng REST (không cần thư viện) ----------
@@ -92,10 +116,10 @@ async function firebaseToken(sa) {
   return j.access_token;
 }
 
-async function firestoreTickers(sa) {
+async function firestoreHoldings(sa) {
   const token = await firebaseToken(sa);
   const base = `https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents/tx`;
-  const found = new Set();
+  const qty = new Map(); // mã -> tổng số lượng (lệnh bán đã là số âm, giống app)
   let pageToken = "";
   do {
     const res = await fetch(base + "?pageSize=300" + (pageToken ? "&pageToken=" + pageToken : ""), {
@@ -105,34 +129,36 @@ async function firestoreTickers(sa) {
     const j = await res.json();
     for (const d of j.documents || []) {
       const f = d.fields || {};
+      if (f.t?.stringValue !== "inv") continue;
       const tk = String(f.tk?.stringValue || "").trim().toUpperCase();
-      if (f.t?.stringValue === "inv" && TICKER_RE.test(tk)) found.add(tk);
+      if (!TICKER_RE.test(tk)) continue;
+      const q = Number(f.qty?.integerValue ?? f.qty?.doubleValue ?? 0);
+      qty.set(tk, (qty.get(tk) || 0) + q);
     }
     pageToken = j.nextPageToken || "";
   } while (pageToken);
-  return found;
+  return qty;
 }
 
 // ---------- Chương trình chính ----------
 async function loadTickers() {
-  const set = new Set();
-  const txt = await readFile("tickers.txt", "utf8").catch(() => "");
-  txt.split(/\r?\n/).map(t => t.trim().toUpperCase()).forEach(t => TICKER_RE.test(t) && set.add(t));
-  console.log("Mã từ tickers.txt:", set.size);
-
   if (process.env.FIREBASE_SA) {
     try {
       const sa = JSON.parse(process.env.FIREBASE_SA);
-      const fromApp = await firestoreTickers(sa);
-      console.log("Mã từ app (Firestore):", fromApp.size);
-      fromApp.forEach(t => set.add(t));
+      const qty = await firestoreHoldings(sa);
+      const held = [...qty].filter(([, q]) => q > 0).map(([tk]) => tk);
+      console.log("Tổng mã trong giao dịch:", qty.size);
+      console.log("Mã còn nắm giữ (sẽ lấy giá):", held.length);
+      console.log("Mã đã bán hết (bỏ qua):", qty.size - held.length);
+      return held;
     } catch (e) {
-      console.log("Lỗi đọc Firestore:", e.message);
+      console.log("Lỗi đọc Firestore:", e.message, "-> dùng tickers.txt");
     }
   } else {
-    console.log("Không có FIREBASE_SA, chỉ dùng tickers.txt");
+    console.log("Không có FIREBASE_SA -> dùng tickers.txt");
   }
-  return [...set];
+  const txt = await readFile("tickers.txt", "utf8").catch(() => "");
+  return [...new Set(txt.split(/\r?\n/).map(t => t.trim().toUpperCase()).filter(t => TICKER_RE.test(t)))];
 }
 
 async function main() {
@@ -160,7 +186,12 @@ async function main() {
     }));
     await new Promise(r => setTimeout(r, 300));
   }
-  console.log("Đã lấy xong", Object.keys(next.stocks).length, "mã.");
+  const got = Object.keys(next.stocks).length;
+  console.log("Đã lấy xong", got, "/", tickers.length, "mã.");
+  if (tickers.length > 0 && got === 0) {
+    console.log("Không lấy được mã nào, giữ nguyên market.json cũ.");
+    process.exit(0);
+  }
 
   const stripped = JSON.stringify({ ...old, fetchedAt: undefined }, null, 2);
   const body = JSON.stringify({ ...next, fetchedAt: undefined }, null, 2);
