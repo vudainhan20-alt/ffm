@@ -13,7 +13,7 @@ const num = s => {
 };
 const today = () => new Date().toLocaleDateString("vi-VN", { timeZone: "Asia/Ho_Chi_Minh" });
 const getJson = async url => {
-  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(10000) });
+  const res = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) });
   if (!res.ok) throw new Error("HTTP " + res.status);
   return res.json();
 };
@@ -21,7 +21,7 @@ const getJson = async url => {
 // ---------- Tỉ giá Vietcombank ----------
 async function fetchFx() {
   const res = await fetch("https://portal.vietcombank.com.vn/UserControls/TVPortal.TyGia/pXML.aspx", {
-    headers: UA, signal: AbortSignal.timeout(10000),
+    headers: UA, signal: AbortSignal.timeout(8000),
   });
   if (!res.ok) throw new Error("HTTP " + res.status);
   const text = await res.text();
@@ -146,14 +146,21 @@ async function main() {
   try { next.fx = await fetchFx(); } catch (e) { console.log("Lỗi tỉ giá:", e.message); }
   try { next.gold = await fetchGold(); } catch (e) { console.log("Lỗi vàng:", e.message); }
 
-  for (const tk of tickers) {
-    try {
-      next.stocks[tk] = await fetchStock(tk);
-    } catch (e) {
-      console.log("Lỗi mã", tk + ":", e.message);
-      if (old.stocks?.[tk]) next.stocks[tk] = old.stocks[tk]; // giữ giá cũ nếu lỗi
-    }
+  // Lấy giá theo nhóm 10 mã song song, giữa các nhóm nghỉ ngắn để tránh bị chặn
+  const BATCH = 10;
+  for (let i = 0; i < tickers.length; i += BATCH) {
+    const batch = tickers.slice(i, i + BATCH);
+    await Promise.all(batch.map(async tk => {
+      try {
+        next.stocks[tk] = await fetchStock(tk);
+      } catch (e) {
+        console.log("Lỗi mã", tk + ":", e.message);
+        if (old.stocks?.[tk]) next.stocks[tk] = old.stocks[tk]; // giữ giá cũ nếu lỗi
+      }
+    }));
+    await new Promise(r => setTimeout(r, 300));
   }
+  console.log("Đã lấy xong", Object.keys(next.stocks).length, "mã.");
 
   const stripped = JSON.stringify({ ...old, fetchedAt: undefined }, null, 2);
   const body = JSON.stringify({ ...next, fetchedAt: undefined }, null, 2);
