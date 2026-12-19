@@ -2,41 +2,37 @@ name: Cập nhật giá thị trường
 
 on:
   schedule:
-    - cron: "0 * * * *"   # mỗi giờ (GitHub có thể chạy trễ vài phút)
-  workflow_dispatch:       # cho phép bấm chạy thủ công
+    - cron: "0 * * * *"
+  workflow_dispatch:
 
 permissions:
   contents: write
 
-# Không cho hai lần chạy cùng lúc (tránh xung đột khi đẩy lên)
-concurrency:
-  group: market-update
-  cancel-in-progress: false
-
 jobs:
   fetch:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - name: Tải mã nguồn
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-node@v4
+      - name: Cài Node
+        uses: actions/setup-node@v4
         with:
           node-version: 20
 
-      - name: Đọc giá
+      - name: Lấy giá
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/fetch_market.mjs
 
-      - name: Lưu nếu có thay đổi
+      - name: Lưu kết quả
         run: |
           git config user.name "market-bot"
           git config user.email "market-bot@users.noreply.github.com"
           git add market.json
           if git diff --cached --quiet; then
-            echo "Không có thay đổi."
-            exit 0
+            echo "Không có thay đổi, bỏ qua commit."
+          else
+            git commit -m "Cập nhật giá thị trường"
+            git push
           fi
-          git commit -m "Cập nhật giá thị trường"
-          # Có commit mới từ nơi khác: đặt commit này lên trên, giữ market.json vừa lấy
-          git pull --rebase -X theirs origin main
-          git push
