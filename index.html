@@ -1903,8 +1903,19 @@ function aiCooldown(msg) {
   return 0;
 }
 
-async function askWithFallback(messageToSend, waitEl, requireSearch = false) {
-  const candidates = AI_MODELS.filter(m => !(aiBlockedUntil[m] > Date.now()));
+const AI_MODELS_FAST = ["gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"];
+const AI_MODELS_DEEP = ["gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"];
+// Câu hỏi cần suy luận phân tích thì dùng mô hình mạnh trước; câu hỏi đơn giản thì dùng mô hình nhẹ, nhanh trước
+function aiIsComplex(q) {
+  const t = (q || "").toLowerCase();
+  if (t.length > 160) return true;
+  return /phân tích|so sánh|vì sao|tại sao|dự báo|dự đoán|nên (mua|bán|đầu tư|làm|giữ)|tối ưu|xu hướng|đánh giá|chiến lược|kế hoạch|tư vấn|lời khuyên|rủi ro|tác động|giải thích|lập ngân sách|đề xuất/.test(t);
+}
+function aiModelsFor(q) {
+  return aiIsComplex(q) ? AI_MODELS_DEEP : AI_MODELS_FAST;
+}
+async function askWithFallback(messageToSend, waitEl, requireSearch = false, userPrompt = "") {
+  const candidates = aiModelsFor(userPrompt).filter(m => !(aiBlockedUntil[m] > Date.now()));
   if (!candidates.length) throw new Error("429 Tạm nghỉ do hết hạn mức, thử lại sau ít phút.");
   let lastErr = new Error("Các model đều trả về nội dung rỗng.");
   for (const name of candidates) {
@@ -2034,7 +2045,7 @@ async function sendAi() {
       "\nDỮ LIỆU TÀI CHÍNH TÓM TẮT TỪ FFM (VND, chỉ dùng để phân tích riêng khi liên quan; không tiết lộ lại nếu câu hỏi không cần):\n" +
       financialContext + marketBlock + "\n\nYÊU CẦU NGƯỜI DÙNG: " + prompt + searchInstruction;
 
-    const answer = await askWithFallback(messageToSend, wait, false);
+    const answer = await askWithFallback(messageToSend, wait, false, qType === "general" ? "" : prompt);
     if (needLiveSearch) { aiSearchUse(); if (wait._groundingMetadata) aiCacheSet(prompt, answer); }
     wait.innerHTML = mdToHtml(answer);
     if (wait._groundingMetadata) renderAiGrounding(wait, wait._groundingMetadata);
