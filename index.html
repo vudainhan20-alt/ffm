@@ -2450,10 +2450,13 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
       if (u && ALLOWED.indexOf(email) >= 0) {
         msg.textContent = "Đã đăng nhập: " + email + ". Đang mở ứng dụng…";
         if (!sessionStorage.getItem("ffmAuthOK")) {
+          // Lần đầu sau khi đăng nhập: đánh dấu rồi tải lại để kết nối dữ liệu dùng quyền mới
           sessionStorage.setItem("ffmAuthOK", "1");
           location.reload();
           return;
         }
+        // Đã tải lại: xóa cờ (để lần mở app sau vẫn tải lại đúng cách) và vào app luôn
+        sessionStorage.removeItem("ffmAuthOK");
         hide();
         return;
       }
