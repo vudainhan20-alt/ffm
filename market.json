@@ -1,107 +1,107 @@
 {
   "fx": {
     "source": "Vietcombank",
-    "updated": "12/21/2026 8:54:10 AM",
+    "updated": "12/21/2026 10:16:00 AM",
     "rates": {
       "AUD": {
-        "buy": 16435.52,
-        "transfer": 16601.53,
-        "sell": 17133.43
+        "buy": 16470.93,
+        "transfer": 16637.31,
+        "sell": 17170.31
       },
       "CAD": {
-        "buy": 17638.58,
-        "transfer": 17816.75,
-        "sell": 18387.58
+        "buy": 17666.89,
+        "transfer": 17845.34,
+        "sell": 18417.05
       },
       "CHF": {
-        "buy": 29299.32,
-        "transfer": 29595.28,
-        "sell": 30543.48
+        "buy": 29351.08,
+        "transfer": 29647.56,
+        "sell": 30597.37
       },
       "CNY": {
-        "buy": 3790.6,
-        "transfer": 3828.89,
-        "sell": 3951.56
+        "buy": 3794.49,
+        "transfer": 3832.82,
+        "sell": 3955.61
       },
       "DKK": {
         "buy": null,
-        "transfer": 3658.34,
-        "sell": 3798.28
+        "transfer": 3663.7,
+        "sell": 3803.83
       },
       "EUR": {
-        "buy": 27142.74,
-        "transfer": 27416.91,
-        "sell": 28574.09
+        "buy": 27186.96,
+        "transfer": 27461.58,
+        "sell": 28620.58
       },
       "GBP": {
-        "buy": 32477.3,
-        "transfer": 32805.35,
-        "sell": 33856.41
+        "buy": 32524.62,
+        "transfer": 32853.15,
+        "sell": 33905.66
       },
       "HKD": {
-        "buy": 3233.5,
-        "transfer": 3266.16,
-        "sell": 3391.1
+        "buy": 3239.13,
+        "transfer": 3271.84,
+        "sell": 3396.99
       },
       "INR": {
         "buy": null,
-        "transfer": 280.81,
-        "sell": 292.9
+        "transfer": 281.24,
+        "sell": 293.35
       },
       "JPY": {
-        "buy": 155.28,
-        "transfer": 156.85,
-        "sell": 165.97
+        "buy": 155.45,
+        "transfer": 157.02,
+        "sell": 166.15
       },
       "KRW": {
-        "buy": 16.84,
-        "transfer": 18.72,
-        "sell": 20.31
+        "buy": 16.88,
+        "transfer": 18.75,
+        "sell": 20.35
       },
       "KWD": {
         "buy": null,
-        "transfer": 83560.28,
-        "sell": 87611.49
+        "transfer": 83688.58,
+        "sell": 87745.81
       },
       "MYR": {
         "buy": null,
-        "transfer": 6167.4,
-        "sell": 6301.66
+        "transfer": 6163.61,
+        "sell": 6297.77
       },
       "NOK": {
         "buy": null,
-        "transfer": 2563.61,
-        "sell": 2672.35
+        "transfer": 2567.34,
+        "sell": 2676.23
       },
       "RUB": {
         "buy": null,
-        "transfer": 298.93,
-        "sell": 330.9
+        "transfer": 299.39,
+        "sell": 331.41
       },
       "SAR": {
         "buy": null,
-        "transfer": 6909.53,
-        "sell": 7206.98
+        "transfer": 6920.14,
+        "sell": 7218.03
       },
       "SEK": {
         "buy": null,
-        "transfer": 2426.87,
-        "sell": 2529.81
+        "transfer": 2431.29,
+        "sell": 2534.41
       },
       "SGD": {
-        "buy": 19500.17,
-        "transfer": 19697.14,
-        "sell": 20368.92
+        "buy": 19522.61,
+        "transfer": 19719.81,
+        "sell": 20392.32
       },
       "THB": {
-        "buy": 672.08,
-        "transfer": 746.76,
-        "sell": 778.43
+        "buy": 672.13,
+        "transfer": 746.82,
+        "sell": 778.49
       },
       "USD": {
-        "buy": 25850,
-        "transfer": 25880,
-        "sell": 26260
+        "buy": 25890,
+        "transfer": 25920,
+        "sell": 26300
       }
     }
   },
@@ -111,15 +111,15 @@
   },
   "stocks": {
     "VCB": {
-      "p": 46700,
+      "p": 46600,
       "d": "21/12/2026",
-      "t": "2026-12-21T02:05:16.930Z"
+      "t": "2026-12-21T03:20:39.454Z"
     },
     "FPT": {
-      "p": 47050,
+      "p": 46950,
       "d": "21/12/2026",
-      "t": "2026-12-21T02:05:16.933Z"
+      "t": "2026-12-21T03:20:39.457Z"
     }
   },
-  "fetchedAt": "2026-12-21T02:05:27.903Z"
+  "fetchedAt": "2026-12-21T03:20:50.217Z"
 }
