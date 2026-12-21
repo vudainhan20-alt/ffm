@@ -2,7 +2,9 @@ name: Cập nhật giá thị trường
 
 on:
   schedule:
-    - cron: "0 * * * *"
+    # GitHub dùng giờ UTC (giờ Việt Nam - 7)
+    - cron: "*/5 * * * 1-5"   # thứ 2 đến thứ 6: mỗi 5 phút
+    - cron: "0 */4 * * 0,6"   # thứ 7 và chủ nhật: mỗi 4 giờ
   workflow_dispatch:
 
 permissions:
