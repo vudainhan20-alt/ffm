@@ -2443,10 +2443,12 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
       msg.textContent = "Không tải được phần đăng nhập. Kiểm tra mạng rồi tải lại trang.";
       return;
     }
+    // Lưu đăng nhập trên máy (không chỉ trong phiên tạm)
+    firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
     firebase.auth().onAuthStateChanged(function (u) {
       var email = u && u.email ? u.email.toLowerCase() : "";
       if (u && ALLOWED.indexOf(email) >= 0) {
-        // Đăng nhập đúng tài khoản: tải lại một lần để các kết nối dữ liệu dùng quyền mới
+        msg.textContent = "Đã đăng nhập: " + email + ". Đang mở ứng dụng…";
         if (!sessionStorage.getItem("ffmAuthOK")) {
           sessionStorage.setItem("ffmAuthOK", "1");
           location.reload();
@@ -2466,14 +2468,17 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: "select_account" });
       // Dùng cửa sổ bật lên: Safari trên iPad thường làm mất trạng thái khi chuyển trang (redirect)
-      firebase.auth().signInWithPopup(p).catch(function (e) {
+      msg.textContent = "Đang mở cửa sổ đăng nhập Google…";
+      firebase.auth().signInWithPopup(p).then(function (r) {
+        if (!r || !r.user) msg.textContent = "Chưa nhận được thông tin tài khoản. Thử lại.";
+      }).catch(function (e) {
         var code = e && e.code ? e.code : "";
         if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
           firebase.auth().signInWithRedirect(p);
           return;
         }
         if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
-        msg.textContent = "Lỗi đăng nhập: " + (e && e.message ? e.message : e);
+        msg.textContent = "Lỗi đăng nhập (" + code + "): " + (e && e.message ? e.message : e);
       });
     };
   }
