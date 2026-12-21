@@ -1,107 +1,107 @@
 {
   "fx": {
     "source": "Vietcombank",
-    "updated": "12/21/2026 4:45:34 PM",
+    "updated": "12/21/2026 5:40:07 PM",
     "rates": {
       "AUD": {
-        "buy": 16470.93,
-        "transfer": 16637.31,
-        "sell": 17170.31
+        "buy": 16508.93,
+        "transfer": 16675.68,
+        "sell": 17209.88
       },
       "CAD": {
-        "buy": 17666.89,
-        "transfer": 17845.34,
-        "sell": 18417.05
+        "buy": 17681.7,
+        "transfer": 17860.3,
+        "sell": 18432.45
       },
       "CHF": {
-        "buy": 29351.08,
-        "transfer": 29647.56,
-        "sell": 30597.37
+        "buy": 29365.6,
+        "transfer": 29662.22,
+        "sell": 30612.43
       },
       "CNY": {
-        "buy": 3794.49,
-        "transfer": 3832.82,
-        "sell": 3955.61
+        "buy": 3800.76,
+        "transfer": 3839.16,
+        "sell": 3962.14
       },
       "DKK": {
         "buy": null,
-        "transfer": 3663.7,
-        "sell": 3803.83
+        "transfer": 3673.26,
+        "sell": 3813.75
       },
       "EUR": {
-        "buy": 27186.96,
-        "transfer": 27461.58,
-        "sell": 28620.58
+        "buy": 27254.12,
+        "transfer": 27529.42,
+        "sell": 28691.22
       },
       "GBP": {
-        "buy": 32524.62,
-        "transfer": 32853.15,
-        "sell": 33905.66
+        "buy": 32559.2,
+        "transfer": 32888.08,
+        "sell": 33941.63
       },
       "HKD": {
-        "buy": 3239.13,
-        "transfer": 3271.84,
-        "sell": 3396.99
+        "buy": 3244.75,
+        "transfer": 3277.53,
+        "sell": 3402.89
       },
       "INR": {
         "buy": null,
-        "transfer": 281.24,
-        "sell": 293.35
+        "transfer": 281.34,
+        "sell": 293.45
       },
       "JPY": {
-        "buy": 155.45,
-        "transfer": 157.02,
-        "sell": 166.15
+        "buy": 155.87,
+        "transfer": 157.45,
+        "sell": 166.6
       },
       "KRW": {
-        "buy": 16.88,
-        "transfer": 18.75,
-        "sell": 20.35
+        "buy": 16.96,
+        "transfer": 18.84,
+        "sell": 20.44
       },
       "KWD": {
         "buy": null,
-        "transfer": 83688.58,
-        "sell": 87745.81
+        "transfer": 83816.89,
+        "sell": 87880.13
       },
       "MYR": {
         "buy": null,
-        "transfer": 6163.61,
-        "sell": 6297.77
+        "transfer": 6183.39,
+        "sell": 6317.96
       },
       "NOK": {
         "buy": null,
-        "transfer": 2567.34,
-        "sell": 2676.23
+        "transfer": 2565.77,
+        "sell": 2674.58
       },
       "RUB": {
         "buy": null,
-        "transfer": 299.39,
-        "sell": 331.41
+        "transfer": 299.48,
+        "sell": 331.51
       },
       "SAR": {
         "buy": null,
-        "transfer": 6920.14,
-        "sell": 7218.03
+        "transfer": 6931.12,
+        "sell": 7229.47
       },
       "SEK": {
         "buy": null,
-        "transfer": 2431.29,
-        "sell": 2534.41
+        "transfer": 2435.95,
+        "sell": 2539.26
       },
       "SGD": {
-        "buy": 19522.61,
-        "transfer": 19719.81,
-        "sell": 20392.32
+        "buy": 19558.55,
+        "transfer": 19756.11,
+        "sell": 20429.81
       },
       "THB": {
-        "buy": 672.13,
-        "transfer": 746.82,
-        "sell": 778.49
+        "buy": 673.95,
+        "transfer": 748.84,
+        "sell": 780.59
       },
       "USD": {
-        "buy": 25890,
-        "transfer": 25920,
-        "sell": 26300
+        "buy": 25930,
+        "transfer": 25960,
+        "sell": 26340
       }
     }
   },
@@ -113,13 +113,13 @@
     "FPT": {
       "p": 47050,
       "d": "21/12/2026",
-      "t": "2026-12-21T09:56:36.789Z"
+      "t": "2026-12-21T10:47:52.824Z"
     },
     "VCB": {
       "p": 45300,
       "d": "21/12/2026",
-      "t": "2026-12-21T09:56:36.798Z"
+      "t": "2026-12-21T10:47:52.825Z"
     }
   },
-  "fetchedAt": "2026-12-21T09:56:47.506Z"
+  "fetchedAt": "2026-12-21T10:48:03.755Z"
 }
