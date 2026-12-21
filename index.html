@@ -2458,10 +2458,12 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
         return;
       }
       if (u) {
+        // Tài khoản không được phép: xóa cờ và đăng xuất
+        sessionStorage.removeItem("ffmAuthOK");
         msg.textContent = "Tài khoản " + email + " không được phép sử dụng ứng dụng này.";
         firebase.auth().signOut();
       }
-      sessionStorage.removeItem("ffmAuthOK");
+      // Lần tải đầu có thể báo chưa đăng nhập tạm thời: không xóa cờ, chỉ hiện màn hình đăng nhập
       show();
     });
     btn.onclick = function () {
