@@ -1193,16 +1193,16 @@ function apxNote(card,txt){
   if(!n){n=document.createElement("p");n.className="sub apx";n.style.cssText="margin:-6px 0 10px;font-size:.78rem";const h=c.querySelector("h2");if(h)h.after(n);else c.prepend(n)}
   n.textContent=txt;
 }
-async function autoPrices(){
+function apxInterval(){const d=new Date(new Date().toLocaleString("en-US",{timeZone:"Asia/Ho_Chi_Minh"})).getDay();return (d===0||d===6)?4*3600e3:5*60e3}function apxLoop(){setTimeout(()=>{if(!document.hidden)autoPrices();apxLoop()},apxInterval())}async function autoPrices(){
   const _n=Date.now();if(APX.busy&&_n-(APX.bt||0)<60000)return;APX.busy=true;APX.bt=_n;
-  const now=Date.now(),FRESH=5*60000,force=!APX.started;APX.started=true;hm=()=>new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
+  const now=Date.now(),FRESH=apxInterval(),force=!APX.started;APX.started=true;hm=()=>new Date().toLocaleTimeString("vi-VN",{hour:"2-digit",minute:"2-digit"});
   let changed=false;
   let MK=null;
   if(force||now-(APX.m||0)>FRESH||!APX.mk){APX.m=now;try{MK=await apxJ(MARKET_URL+"?t="+Date.now());APX.mk=MK}catch(e){MK=null}}else MK=APX.mk;
   if(force||now-APX.g>FRESH){APX.g=now;try{if(MK&&MK.gold&&MK.gold.p>0)gold={p:MK.gold.p,d:(MK.gold.d||todayVN())+" (GitHub)"};else await apxGold();APX.ok.gold=hm();changed=true;try{if(!DB)localStorage.setItem("giavang",JSON.stringify(gold))}catch(e){}}catch(e){APX.ok.gold=APX.ok.gold||""}}
   if(force||now-APX.f>FRESH){APX.f=now;try{await fetchTygia(MK);APX.ok.fx=hm();APX.err=APX.err||{};delete APX.err.fx;changed=true}catch(e){APX.ok.fx="";APX.err=APX.err||{};APX.err.fx=String((e&&e.message)||e)}}
   const tks=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))].filter(k=>force||now-(APX.s[k]||0)>FRESH);
-  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const mv=MK&&MK.stocks&&MK.stocks[k];const mvOk=!!(mv&&mv.p>0);const mvFresh=!force&&mvOk&&mv.t&&Date.now()-Date.parse(mv.t)<2*3600e3;let v,fromMk,vSrc;if(mvFresh){v=mv.p;fromMk=true}else{try{const r2=await apxStockSrc(k);v=r2.p;vSrc=r2.s;fromMk=false}catch(e){if(!mvOk)throw e;v=mv.p;fromMk=true}}sp[k]={p:Math.round(v),d:fromMk?(mv.t?fmtVN(mv.t):(mv.d||"không rõ ngày")):nowVN(),t:fromMk?(mv.t?Date.parse(mv.t):0):Date.now(),src:fromMk?"từ GitHub":("từ "+(vSrc||"trình duyệt"))};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k]}}));
+  await Promise.all(tks.map(async k=>{APX.s[k]=now;try{const mv=MK&&MK.stocks&&MK.stocks[k];const mvOk=!!(mv&&mv.p>0);const mvFresh=!force&&mvOk&&mv.t&&Date.now()-Date.parse(mv.t)<2*3600e3;let v,fromMk,vSrc;if(mvFresh){v=mv.p;fromMk=true}else{try{const r2=await apxStockSrc(k);v=r2.p;vSrc=r2.s;fromMk=false}catch(e){if(!mvOk)throw e;v=mv.p;fromMk=true}}sp[k]={p:Math.round(v),d:fromMk?(mv.t?fmtVN(mv.t):(mv.d||"không rõ ngày")):nowVN(),t:fromMk?(mv.t?Date.parse(mv.t):0):Date.now(),src:fromMk?"từ GitHub":("từ "+(vSrc||"trình duyệt"))};apxSp[k]=sp[k];lastGood[k]=sp[k];saveLastGood();APX.ok["s:"+k]=1;changed=true}catch(e){delete APX.ok["s:"+k];delete APX.s[k]}}));
   APX.busy=false;
   if(changed){saveSp();render()}
   const all=[...new Set(data.filter(x=>x.tk&&!(x.tk in FXR)).map(x=>x.tk))];
@@ -1222,7 +1222,7 @@ function apxLock(){
 }
 ["stock","fx"].forEach(id=>new MutationObserver(apxLock).observe($(id),{childList:true,subtree:true}));
 setTimeout(autoPrices,300);setTimeout(autoPrices,7000);
-setInterval(()=>{if(!document.hidden)autoPrices()},5*60000);
+apxLoop();
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)autoPrices()});
 $("assetPie").onclick=e=>{if(e.target.closest("[data-add]")){if(editId)$("cancelBtn").onclick();formOpen=true;setDm(false);setHist(false);fillCats();showPg("pgTx",1);return}if(e.target.closest("[data-debt]")){debtOpen=!debtOpen;render();return}if(e.target.closest("[data-cash]")){showPg("pgCash",1);render()}};
 {const fb=$("fundBox");$("fundSlot").appendChild(fb);fb.hidden=false;fb.style.cssText="margin:0";$("fundCalc").hidden=false}
