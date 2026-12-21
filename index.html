@@ -685,7 +685,7 @@ function renderDetail(items){
   const host=(detailKey==="borrow"||detailKey==="repay")?$("debtDetailHost"):$("balance").parentElement;if(dv.parentElement!==host)host.appendChild(dv);
   if(!detailKey){dv.innerHTML="";return}
   const M={fund:x=>x.t==="fund",in:x=>x.t==="in",out:x=>x.t==="out",inv:x=>x.t==="inv"&&x.cat!=="Vàng",borrow:x=>x.t==="debt"&&x.dir!=="repay",repay:x=>x.t==="debt"&&x.dir==="repay"};
-  const g={};items.filter(M[detailKey]).forEach(x=>{(g[x.cat]=g[x.cat]||[]).push(x)});
+  const g={};(detailKey==="borrow"||detailKey==="repay"?data:items).filter(M[detailKey]).filter(x=>!(detailKey==="borrow"||detailKey==="repay")||data.filter(y=>y.t==="debt"&&y.cat===x.cat).reduce((t,y)=>t+(y.dir==="repay"?-y.amt:y.amt),0)>0).forEach(x=>{(g[x.cat]=g[x.cat]||[]).push(x)});
   const body=Object.entries(g).map(([c,xs])=>`<div style="margin-top:10px"><div style="display:flex;justify-content:space-between;font-family:system-ui,sans-serif;font-size:.9rem;font-weight:600"><span>${esc(c)}</span><span>${fmt(xs.reduce((s,x)=>s+sg(x),0))}</span></div>${xs.map(x=>`<div class="item" style="padding:6px 0"><div class="m"><span>${x.date.split("-").reverse().join("/")}${x.by?" · "+esc(x.by):""}${x.who?" · "+esc(x.who):""}${x.note?" · "+esc(x.note):""}</span></div><input data-amt="${x.id}" inputmode="numeric" value="${x.amt.toLocaleString("vi-VN")}" style="width:130px;margin:0;padding:8px" aria-label="Số tiền"><button class="del" data-edit="${x.id}" aria-label="Sửa giao dịch">✎</button><button class="del" data-id="${x.id}" aria-label="Xóa giao dịch">×</button></div>`).join("")}</div>`).join("");
   const vk=mkey(view.getFullYear(),view.getMonth()+1),S=stat(vk);const isNow=vk===mkey(new Date().getFullYear(),new Date().getMonth()+1),nm=isNow?"tiền mặt hiện tại":"quỹ cuối tháng";
   let head="";const ks0=[...data.map(x=>x.date.slice(0,7)),...Object.keys(snap)].sort()[0],first=!ks0||vk<=ks0;
@@ -1012,12 +1012,12 @@ function render(){
 let debtOpen=false;
 function debtHtml(bal){
   const dm={};data.filter(x=>x.t==="debt").forEach(x=>{const o=dm[x.cat]||(dm[x.cat]={b:0,r:0});if(x.dir==="repay")o.r+=x.amt;else o.b+=x.amt});
-  const ks=Object.keys(dm);if(!ks.length)return "";
+  const ks=Object.keys(dm).filter(k=>dm[k].b-dm[k].r>0);if(!ks.length)return "";
   const tb=ks.reduce((s,k)=>s+dm[k].b,0),tr=ks.reduce((s,k)=>s+dm[k].r,0),owe=tb-tr;
   const pe={};data.filter(x=>x.t==="debt"&&x.cat==="Vay người quen"&&x.who).forEach(x=>{const o=pe[x.who]||(pe[x.who]={b:0,r:0});if(x.dir==="repay")o.r+=x.amt;else o.b+=x.amt});
-  const pers=Object.entries(pe).map(([n,o])=>`<div style="display:flex;justify-content:space-between;font-size:.8rem;margin-top:4px"><span>${esc(n)}</span><span>còn <b class="debt">${fmt(o.b-o.r)}</b></span></div>`).join("");
+  const pers=Object.entries(pe).filter(([n,o])=>o.b-o.r>0).map(([n,o])=>`<div style="display:flex;justify-content:space-between;font-size:.8rem;margin-top:4px"><span>${esc(n)}</span><span>còn <b class="debt">${fmt(o.b-o.r)}</b></span></div>`).join("");
   let h=`<div data-debt="1" role="button" style="display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-family:system-ui,sans-serif;font-size:.85rem;cursor:pointer;${debtOpen?"background:var(--bar);":""}"><span style="width:10px;height:10px;border-radius:50%;background:var(--out);flex:none"></span><span style="flex:1;color:var(--muted)">Nợ · bấm để xem chi tiết</span><span>${fmt(owe)}</span><b style="min-width:48px;text-align:right">${bal>0?(owe/bal*100).toFixed(1)+"%":"—"}</b></div>`;
-  if(debtOpen)h+=ks.map(k=>{const o=dm[k],pct=o.b?Math.min(100,o.r/o.b*100):0;return `<div style="padding:6px 0 6px 18px;border-top:1px solid var(--line);font-family:system-ui,sans-serif;font-size:.85rem"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span><b class="debt">${fmt(o.b-o.r)}</b></div><div class="track" style="margin:6px 0"><div class="fill" style="width:${pct}%;background:var(--in)"></div></div><div style="font-size:.8rem;color:var(--muted)">Đã vay ${fmt(o.b)} · Đã trả ${fmt(o.r)}</div>${k==="Vay người quen"?pers:""}</div>`}).join("");
+  if(debtOpen)h+=ks.map(k=>{const o=dm[k],pct=o.b?Math.min(100,o.r/o.b*100):0;return `<div style="padding:6px 0 6px 18px;border-top:1px solid var(--line);font-family:system-ui,sans-serif;font-size:.85rem"><div style="display:flex;justify-content:space-between"><span>${esc(k)}</span>${o.b-o.r>0?`<b class="debt">${fmt(o.b-o.r)}</b>`:`<b style="color:var(--in)">đã trả xong</b>`}</div><div class="track" style="margin:6px 0"><div class="fill" style="width:${pct}%;background:var(--in)"></div></div><div style="font-size:.8rem;color:var(--muted)">Đã vay ${fmt(o.b)} · Đã trả ${fmt(o.r)}</div>${k==="Vay người quen"?pers:""}</div>`}).join("");
   return h;
 }
 function bumpEnd(){}
@@ -2418,11 +2418,52 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
 })();
 </script>
 
-<div id="loginGate" style="position:fixed;inset:0;z-index:99999;background:#f3f6f4;display:none;align-items:center;justify-content:center;padding:24px">
-  <div style="max-width:340px;width:100%;text-align:center">
-    <h2 style="margin:0 0 8px;font-size:1.3rem">Sổ thu chi gia đình</h2>
-    <p id="loginMsg" style="color:#5b6b62;font-size:.9rem;margin:0 0 18px;line-height:1.5">Đăng nhập bằng tài khoản Google được phép để tiếp tục.</p>
-    <button id="loginBtn" type="button" style="width:100%;padding:13px 18px;border-radius:12px;border:0;background:#1b5e3a;color:#fff;font-weight:600;font-size:1rem">Đăng nhập bằng Google</button>
+<style>
+#loginGate{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;
+  background:radial-gradient(1200px 600px at 10% -10%,#dff3e8 0%,transparent 60%),radial-gradient(900px 500px at 110% 110%,#f3e9d2 0%,transparent 55%),linear-gradient(160deg,#f7faf8 0%,#eef4f0 100%);
+  font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#18231d;overflow:auto}
+#loginGate .lg-card{width:100%;max-width:380px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border:1px solid rgba(27,94,58,.10);border-radius:24px;padding:34px 28px 26px;box-shadow:0 24px 60px -20px rgba(27,94,58,.28),0 2px 6px rgba(0,0,0,.04);text-align:center;animation:lgIn .5s ease both}
+#loginGate .lg-logo{width:64px;height:64px;margin:0 auto 16px;border-radius:20px;background:linear-gradient(135deg,#1b5e3a,#3a9a6b);display:flex;align-items:center;justify-content:center;box-shadow:0 10px 24px -8px rgba(27,94,58,.55)}
+#loginGate .lg-logo svg{width:32px;height:32px}
+#loginGate h2{margin:0 0 6px;font-size:1.35rem;font-weight:700;letter-spacing:-.01em}
+#loginGate .lg-sub{margin:0 0 22px;color:#5b6b62;font-size:.9rem;line-height:1.5}
+#loginGate label{display:block;text-align:left;font-size:.78rem;font-weight:600;color:#3d4d45;margin:0 0 6px 4px;letter-spacing:.02em}
+#loginEmail{width:100%;box-sizing:border-box;padding:13px 15px;border-radius:14px;border:1px solid #cfdcd3;background:#fbfdfc;font-size:1rem;color:#18231d;outline:none;transition:border-color .2s,box-shadow .2s}
+#loginEmail:focus{border-color:#3a9a6b;box-shadow:0 0 0 4px rgba(58,154,107,.18)}
+#loginBtn{width:100%;margin-top:14px;padding:14px 18px;border-radius:14px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;
+  background:linear-gradient(135deg,#1b5e3a,#2f8a5c);color:#fff;font-weight:600;font-size:1rem;box-shadow:0 12px 24px -12px rgba(27,94,58,.7);transition:transform .15s,box-shadow .2s}
+#loginBtn:hover{box-shadow:0 16px 30px -12px rgba(27,94,58,.8)}
+#loginBtn:active{transform:scale(.98)}
+#loginBtn .g{width:20px;height:20px;background:#fff;border-radius:6px;padding:3px;box-sizing:border-box}
+#loginMsg{min-height:20px;margin:14px 0 0;font-size:.85rem;color:#8a4b3c;line-height:1.45}
+#loginGate .lg-foot{margin-top:20px;font-size:.75rem;color:#8a978f;line-height:1.5}
+#loginGate .lg-foot b{color:#5b6b62;font-weight:600}
+@keyframes lgIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-color-scheme: dark){
+  #loginGate{background:radial-gradient(1200px 600px at 10% -10%,#15301f 0%,transparent 60%),radial-gradient(900px 500px at 110% 110%,#2a2415 0%,transparent 55%),linear-gradient(160deg,#0d1511 0%,#111a15 100%);color:#e6efe9}
+  #loginGate .lg-card{background:rgba(22,32,27,.9);border-color:rgba(120,200,150,.12);box-shadow:0 24px 60px -20px rgba(0,0,0,.6)}
+  #loginGate .lg-sub,#loginGate .lg-foot{color:#9fb3a7}
+  #loginGate label{color:#c3d3c9}
+  #loginEmail{background:#101914;border-color:#2c3d33;color:#e6efe9}
+  #loginMsg{color:#e8a48f}
+}
+#loginGate{padding:0;overflow:hidden}#loginGate .lg-card{max-width:none;width:100%;height:100%;min-height:100%;border-radius:0;border:0;box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;align-items:center;justify-content:center;animation:lgIn .5s ease both}#loginGate .lg-inner{width:100%;max-width:380px;text-align:center}#loginGate .lg-logo{width:72px;height:72px}#loginGate .lg-logo svg{width:36px;height:36px}</style>
+<div id="loginGate" role="dialog" aria-modal="true" aria-labelledby="lgTitle">
+  <div class="lg-card"><div class="lg-inner">
+    <div class="lg-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h18v12H3z"/><path d="M3 7l2-3h14l2 3"/><path d="M16 13h2"/></svg>
+    </div>
+    <h2 id="lgTitle">Sổ thu chi gia đình</h2>
+    <p class="lg-sub">Quản lý tài chính chung của hai vợ chồng.<br>Đăng nhập để tiếp tục.</p>
+    <label for="loginEmail">Email Google</label>
+    <input id="loginEmail" type="email" inputmode="email" autocomplete="email" placeholder="ten@gmail.com">
+    <button id="loginBtn" type="button">
+      <svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.8 6C12.3 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.2-13.6-9.9l-7.8 6C6.5 42.6 14.6 48 24 48z"/></svg>
+      Đăng nhập bằng Google
+    </button>
+    <p id="loginMsg"></p>
+    <p class="lg-foot">Chỉ tài khoản được cấp quyền mới truy cập được.<br><b>Dữ liệu được bảo vệ bằng đăng nhập Google.</b></p></div>
   </div>
 </div>
 <script>
@@ -2462,8 +2503,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
       show();
     });
     btn.onclick = function () {
+      var typed = (document.getElementById("loginEmail").value || "").trim().toLowerCase();
+      if (!typed) { msg.textContent = "Nhập email Google của bạn trước."; return; }
+      if (ALLOWED.indexOf(typed) < 0) { msg.textContent = "Email " + typed + " không được phép sử dụng ứng dụng này."; return; }
       var p = new firebase.auth.GoogleAuthProvider();
-      p.setCustomParameters({ prompt: "select_account" });
+      p.setCustomParameters({ login_hint: typed, prompt: "select_account" });
       // Dùng cửa sổ bật lên: Safari trên iPad thường làm mất trạng thái khi chuyển trang (redirect)
       msg.textContent = "Đang mở cửa sổ đăng nhập Google…";
       firebase.auth().signInWithPopup(p).then(function (r) {
