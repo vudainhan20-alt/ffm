@@ -2465,7 +2465,14 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
     btn.onclick = function () {
       var p = new firebase.auth.GoogleAuthProvider();
       p.setCustomParameters({ prompt: "select_account" });
-      firebase.auth().signInWithRedirect(p).catch(function (e) {
+      // Dùng cửa sổ bật lên: Safari trên iPad thường làm mất trạng thái khi chuyển trang (redirect)
+      firebase.auth().signInWithPopup(p).catch(function (e) {
+        var code = e && e.code ? e.code : "";
+        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+          firebase.auth().signInWithRedirect(p);
+          return;
+        }
+        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
         msg.textContent = "Lỗi đăng nhập: " + (e && e.message ? e.message : e);
       });
     };
