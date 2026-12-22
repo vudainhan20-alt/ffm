@@ -208,13 +208,6 @@ button{-webkit-tap-highlight-color:transparent}
 /* thẻ lối tắt và nhóm */
 .qgo button,.grp{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface);box-shadow:var(--shadow)}
 .grp .gv{font-size:1.5rem;font-weight:800;letter-spacing:-.03em}
-.cash-main{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
-.cash-main>.gv{flex:0 1 auto}
-.cash-people{display:flex;align-items:center;justify-content:flex-end;gap:18px;margin-left:auto;font-family:var(--font);text-align:right}
-.cash-people>div{min-width:0}
-.cash-people span{display:block;color:var(--muted);font-size:.76rem;font-weight:500}
-.cash-people b{display:block;color:var(--in);font-size:.92rem;font-weight:750;white-space:nowrap}
-@media(max-width:430px){.cash-main{align-items:flex-start}.cash-people{gap:12px}.cash-people b{font-size:.78rem}}
 .grp.g-in{background:color-mix(in srgb,var(--in) 8%,var(--surface));border-color:color-mix(in srgb,var(--in) 28%,transparent)}
 .grp.g-inv{background:color-mix(in srgb,#a87414 9%,var(--surface));border-color:color-mix(in srgb,#a87414 30%,transparent)}
 .grp.g-debt{background:color-mix(in srgb,var(--out) 8%,var(--surface));border-color:color-mix(in srgb,var(--out) 28%,transparent)}
@@ -478,7 +471,7 @@ body.apx-gold #gpView{display:block}
   <section id="pgHome">
   <div class="card">
     <div class="balance" id="balance" style="display:none">0 ₫</div>
-    <div id="assetPie" style="margin:8px 0 14px"></div>
+    <div id="topSum" style="margin:4px 0 12px"></div><div id="assetPie" style="margin:8px 0 14px"></div>
     <div id="fundBox" hidden style="margin:0 0 14px;padding-top:12px;border-top:1px solid var(--line)">
       <div id="fundCalc" hidden style="font-family:system-ui,sans-serif;font-size:.88rem"></div>
       <label id="fundLb" class="sub" for="fundIn" style="display:block;margin:0 0 6px;font-size:.85rem;font-weight:600;color:var(--ink)"></label>
@@ -977,9 +970,9 @@ function render(){
   const pl=(gV-gCost)+(stockVal()-stCost)+(fxVal()-fv2C),curV=bal-N.end-fxTotal(),costV=curV-pl;INVS={cost:costV,cur:curV,pl:pl};
   const plS=`<span class="${pl>=0?"in":"out"}" style="font-weight:600">${pl>=0?"+":"−"}${fmt(Math.abs(pl))}${costV>0?" ("+(pl>=0?"+":"−")+Math.abs(pl/costV*100).toFixed(1)+"%)":""}</span>`;
   const grp=(c,t,nm,v,l1,l2)=>`<button class="grp ${c}" data-go="${t}"><div class="gh"><span>${nm}</span><span>›</span></div><div class="gv">${v}</div><div class="gs">${l1}</div>${l2?`<div class="gs">${l2}</div>`:""}</button>`;
-  $("assetPie").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:system-ui,sans-serif"><div><div class="sub" style="margin:0">Tổng tài sản</div><b class="${bal<0?"out":""}" style="font-size:1.6rem;font-family:Georgia,serif">${fmt(bal)}</b>${owed?`<div class="sub" style="margin:0;font-size:.8rem">Sau khi trừ nợ: ${fmt(bal-owed)}</div>`:""}</div><button type="button" id="addTop" data-add="1" aria-label="Thêm giao dịch">＋</button></div>`+`<div class="grps">`+`<div class="grp g-in" data-go="in" role="button" tabindex="0"><div class="gh"><span>Tiền mặt</span><span>›</span></div><div class="cash-main"><div class="gv">${fmt(S.end)}</div>${usesP(key)?(()=>{const c=statOf(key,"c"),v=statOf(key,"v");return `<div class="cash-people"><div><span>Chồng</span><b>${c.endSet?fmt(c.end):"Chưa cập nhật"}</b></div><div><span>Vợ</span><b>${v.endSet?fmt(v.end):"Chưa cập nhật"}</b></div></div>`})():""}</div>${key!==nowK?'<div class="gs">Cuối tháng đang xem</div>':""}<div class="g2"><div><span>Thu nhập tháng này</span><b class="in">${fmt(sIn)}</b></div><div><span>Chi tiêu tháng này</span><b class="out">${(S.endSet||S.legacy)?fmt(S.spend):"—"}</b></div></div>${fxTotal()?`<div class="gs" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>Ngoại tệ</span><span>${fmt(fxTotal())}</span></div>`:""}<button type="button" data-cash="1" style="width:100%;height:auto;margin-top:10px;padding:8px 12px;min-height:40px;border:1px solid var(--in);color:var(--in);background:transparent;border-radius:8px;font-family:inherit;cursor:pointer">Cập nhật số dư</button></div>`+`<button class="grp g-inv" data-go="inv"><div class="gh"><span>Đầu tư</span><span>›</span></div><div class="gv">${fmt(curV)}</div><div class="gs">Giá trị thị trường</div><div class="g2"><div><span>Vốn đã đầu tư</span><b>${fmt(costV)}</b></div><div><span>${pl<0?"Lỗ":"Lãi"}${costV>0?" ("+(pl>=0?"+":"−")+Math.abs(pl/costV*100).toFixed(1)+"%)":""}</span><b class="${pl>=0?"in":"out"}">${pl>=0?"+":"−"}${fmt(Math.abs(pl))}</b></div></div>${(r=>data.some(x=>x.sell)?`<div class="gs" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>Đã chốt khi bán</span><b class="${r<0?"out":"in"}">${r<0?"−":"+"}${fmt(Math.abs(r))}</b></div>`:"")(data.filter(x=>x.sell).reduce((s,x)=>s+x.got+x.amt,0))}</button>`+grp("g-debt","debt","Nợ",fmt(owed),"Vay tháng này: "+fmt(mBor),"Trả tháng này: "+fmt(mRep))+`</div>`}
+  $("assetPie").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:system-ui,sans-serif"><div><div class="sub" style="margin:0">Tổng tài sản</div><b class="${bal<0?"out":""}" style="font-size:1.6rem;font-family:Georgia,serif">${fmt(bal)}</b>${owed?`<div class="sub" style="margin:0;font-size:.8rem">Sau khi trừ nợ: ${fmt(bal-owed)}</div>`:""}</div><button type="button" id="addTop" data-add="1" aria-label="Thêm giao dịch">＋</button></div>`+`<div class="grps">`+`<div class="grp g-in" data-go="in" role="button" tabindex="0"><div class="gh"><span>Tiền mặt</span><span>›</span></div><div class="gv">${fmt(S.end)}</div>${key!==nowK?'<div class="gs">Cuối tháng đang xem</div>':""}<div class="g2"><div><span>Thu nhập tháng này</span><b class="in">${fmt(sIn)}</b></div><div><span>Chi tiêu tháng này</span><b class="out">${(S.endSet||S.legacy)?fmt(S.spend):"—"}</b></div></div>${fxTotal()?`<div class="gs" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>Ngoại tệ</span><span>${fmt(fxTotal())}</span></div>`:""}<button type="button" data-cash="1" style="width:100%;height:auto;margin-top:10px;padding:8px 12px;min-height:40px;border:1px solid var(--in);color:var(--in);background:transparent;border-radius:8px;font-family:inherit;cursor:pointer">Cập nhật số dư</button></div>`+`<button class="grp g-inv" data-go="inv"><div class="gh"><span>Đầu tư</span><span>›</span></div><div class="gv">${fmt(curV)}</div><div class="gs">Giá trị thị trường</div><div class="g2"><div><span>Vốn đã đầu tư</span><b>${fmt(costV)}</b></div><div><span>${pl<0?"Lỗ":"Lãi"}${costV>0?" ("+(pl>=0?"+":"−")+Math.abs(pl/costV*100).toFixed(1)+"%)":""}</span><b class="${pl>=0?"in":"out"}">${pl>=0?"+":"−"}${fmt(Math.abs(pl))}</b></div></div>${(r=>data.some(x=>x.sell)?`<div class="gs" style="display:flex;justify-content:space-between;gap:8px;margin-top:6px"><span>Đã chốt khi bán</span><b class="${r<0?"out":"in"}">${r<0?"−":"+"}${fmt(Math.abs(r))}</b></div>`:"")(data.filter(x=>x.sell).reduce((s,x)=>s+x.got+x.amt,0))}</button>`+grp("g-debt","debt","Nợ",fmt(owed),"Vay tháng này: "+fmt(mBor),"Trả tháng này: "+fmt(mRep))+`</div>`}
   }
-  $("balance").textContent=fmt(bal);$("balance").className="balance "+(bal<0?"out":"");
+  {const P=usesP(key);const cs=P?statOf(key,"c").end:0,vs=P?statOf(key,"v").end:0,tc=S.end;$("topSum").innerHTML=`<div style="display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap;font-family:system-ui,sans-serif"><div><div class="sub" style="margin:0;font-size:.8rem">Tiền mặt tổng${S.endSet?"":" (dự kiến)"}</div><b style="font-size:1.4rem">${fmt(tc)}</b></div>${P?`<div style="display:flex;gap:18px"><div style="text-align:right"><div class="sub" style="margin:0;font-size:.8rem">Chồng</div><b style="font-size:1.05rem">${fmt(cs)}</b></div><div style="text-align:right"><div class="sub" style="margin:0;font-size:.8rem">Vợ</div><b style="font-size:1.05rem">${fmt(vs)}</b></div></div>`:""}</div>`;}$("balance").textContent=fmt(bal);$("balance").className="balance "+(bal<0?"out":"");
   const by={};items.filter(x=>x.t==="out").forEach(x=>by[x.cat]=(by[x.cat]||0)+x.amt);
   const rows=Object.entries(by).sort((a,b)=>b[1]-a[1]);
   
@@ -2455,7 +2448,7 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
   #loginEmail{background:#101914;border-color:#2c3d33;color:#e6efe9}
   #loginMsg{color:#e8a48f}
 }
-#loginGate{padding:0;overflow:hidden}#loginGate .lg-card{max-width:none;width:100%;height:100%;min-height:100%;border-radius:0;border:0;box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;align-items:center;justify-content:center;animation:lgIn .5s ease both}#loginGate .lg-inner{width:100%;max-width:380px;text-align:center}#loginGate .lg-logo{width:72px;height:72px}#loginGate .lg-logo svg{width:36px;height:36px}</style>
+#loginGate{padding:0;overflow:hidden}#loginGate .lg-card{max-width:none;width:100%;height:100%;min-height:100%;border-radius:0;border:0;box-shadow:none;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 24px) 24px calc(env(safe-area-inset-bottom,0px) + 24px);display:flex;align-items:center;justify-content:center;animation:lgIn .5s ease both}#loginGate .lg-inner{width:100%;max-width:380px;text-align:center}#loginGate .lg-logo{width:72px;height:72px}#loginGate .lg-logo svg{width:36px;height:36px}#loginChoices{display:grid;gap:12px;margin-top:6px}.lg-acc{width:100%;display:flex;align-items:center;gap:14px;padding:15px 16px;border-radius:16px;border:1px solid #cfdcd3;background:#fff;cursor:pointer;text-align:left;color:inherit;font:inherit;box-shadow:0 10px 22px -14px rgba(27,94,58,.55);transition:transform .15s}.lg-acc:active{transform:scale(.98)}.lg-acc .g{width:26px;height:26px;flex:0 0 26px;background:#fff;border-radius:7px;padding:3px;box-sizing:border-box}.lg-acc b{display:block;font-size:1.02rem;font-weight:700}.lg-acc small{display:block;font-size:.78rem;color:#5b6b62;margin-top:2px}@media (prefers-color-scheme: dark){.lg-acc{background:#16201b;border-color:#2c3d33;color:#e6efe9}.lg-acc small{color:#9fb3a7}}</style>
 <div id="loginGate" role="dialog" aria-modal="true" aria-labelledby="lgTitle">
   <div class="lg-card"><div class="lg-inner">
     <div class="lg-logo" aria-hidden="true">
@@ -2463,74 +2456,65 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sdCheck()}
     </div>
     <h2 id="lgTitle">Sổ thu chi gia đình</h2>
     <p class="lg-sub">Quản lý tài chính chung của hai vợ chồng.<br>Đăng nhập để tiếp tục.</p>
-    <label for="loginEmail">Email Google</label>
-    <input id="loginEmail" type="email" inputmode="email" autocomplete="email" placeholder="ten@gmail.com">
-    <button id="loginBtn" type="button">
-      <svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.8 6C12.3 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.2-13.6-9.9l-7.8 6C6.5 42.6 14.6 48 24 48z"/></svg>
-      Đăng nhập bằng Google
-    </button>
+    <div id="loginChoices"></div>
     <p id="loginMsg"></p>
     <p class="lg-foot">Chỉ tài khoản được cấp quyền mới truy cập được.<br><b>Dữ liệu được bảo vệ bằng đăng nhập Google.</b></p></div>
   </div>
 </div>
 <script>
 (function () {
-  // Chỉ hai tài khoản này được dùng app. Kiểm tra phía trình duyệt chỉ để hiện giao diện;
-  // việc chặn thật sự do Firestore Rules quyết định.
+  // Chỉ hai tài khoản này được dùng app. Chặn thật sự do Firestore Rules quyết định.
   var ALLOWED = ["vudainhan20@gmail.com", "deginnhan@gmail.com"];
+  var NAMES = { "vudainhan20@gmail.com": "Chồng", "deginnhan@gmail.com": "Vợ" };
+  var GOOGLE_ICON = '<svg class="g" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.8 6C12.3 13.5 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.5 5.8c4.4-4 7.1-10 7.1-17.5z"/><path fill="#FBBC05" d="M10.4 28.7c-.5-1.4-.8-3-.8-4.7s.3-3.3.8-4.7l-7.8-6C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.7l7.8-6z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.5-5.8c-2.1 1.4-4.8 2.3-8.4 2.3-6.3 0-11.7-4.2-13.6-9.9l-7.8 6C6.5 42.6 14.6 48 24 48z"/></svg>';
   var gate = document.getElementById("loginGate");
   var msg = document.getElementById("loginMsg");
-  var btn = document.getElementById("loginBtn");
-
+  var box = document.getElementById("loginChoices");
   function show() { gate.style.display = "flex"; }
   function hide() { gate.style.display = "none"; }
-
+  function signIn(email) {
+    msg.textContent = "Đang mở cửa sổ đăng nhập…";
+    var p = new firebase.auth.GoogleAuthProvider();
+    p.setCustomParameters({ login_hint: email });
+    firebase.auth().signInWithPopup(p).catch(function (e) {
+      var code = e && e.code ? e.code : "";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        firebase.auth().signInWithRedirect(p);
+        return;
+      }
+      if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") { msg.textContent = ""; return; }
+      msg.textContent = "Lỗi đăng nhập (" + code + "): " + (e && e.message ? e.message : e);
+    });
+  }
+  function buildButtons() {
+    box.innerHTML = "";
+    ALLOWED.forEach(function (em) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "lg-acc";
+      b.innerHTML = GOOGLE_ICON + "<span><b>" + NAMES[em] + "</b><small>" + em + "</small></span>";
+      b.onclick = function () { signIn(em); };
+      box.appendChild(b);
+    });
+  }
   function start() {
     if (!window.firebase || !firebase.auth) {
       show();
       msg.textContent = "Không tải được phần đăng nhập. Kiểm tra mạng rồi tải lại trang.";
       return;
     }
-    // Lưu đăng nhập trên máy (không chỉ trong phiên tạm)
+    buildButtons();
     firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(function () {});
     firebase.auth().onAuthStateChanged(function (u) {
       var email = u && u.email ? u.email.toLowerCase() : "";
-      if (u && ALLOWED.indexOf(email) >= 0) {
-        // Firestore tự gắn lại kết nối dữ liệu khi đăng nhập xong, không cần tải lại trang
-        hide();
-        return;
-      }
+      if (u && ALLOWED.indexOf(email) >= 0) { hide(); return; }
       if (u) {
-        // Tài khoản không được phép: xóa cờ và đăng xuất
-        sessionStorage.removeItem("ffmAuthOK");
         msg.textContent = "Tài khoản " + email + " không được phép sử dụng ứng dụng này.";
         firebase.auth().signOut();
       }
-      // Lần tải đầu có thể báo chưa đăng nhập tạm thời: không xóa cờ, chỉ hiện màn hình đăng nhập
       show();
     });
-    btn.onclick = function () {
-      var typed = (document.getElementById("loginEmail").value || "").trim().toLowerCase();
-      if (!typed) { msg.textContent = "Nhập email Google của bạn trước."; return; }
-      if (ALLOWED.indexOf(typed) < 0) { msg.textContent = "Email " + typed + " không được phép sử dụng ứng dụng này."; return; }
-      var p = new firebase.auth.GoogleAuthProvider();
-      p.setCustomParameters({ login_hint: typed, prompt: "select_account" });
-      // Dùng cửa sổ bật lên: Safari trên iPad thường làm mất trạng thái khi chuyển trang (redirect)
-      msg.textContent = "Đang mở cửa sổ đăng nhập Google…";
-      firebase.auth().signInWithPopup(p).then(function (r) {
-        if (!r || !r.user) msg.textContent = "Chưa nhận được thông tin tài khoản. Thử lại.";
-      }).catch(function (e) {
-        var code = e && e.code ? e.code : "";
-        if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
-          firebase.auth().signInWithRedirect(p);
-          return;
-        }
-        if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
-        msg.textContent = "Lỗi đăng nhập (" + code + "): " + (e && e.message ? e.message : e);
-      });
-    };
   }
-
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();
 })();
