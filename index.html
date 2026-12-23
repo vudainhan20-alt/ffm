@@ -1182,7 +1182,7 @@ async function apxStockSrc(tk){
     const a=j&&j.data&&j.data.length&&Number(j.data[j.data.length-1].close);
     if(a>0)return {p:px(a),s:"TCBS"};
   }catch(e){}
-  const j=await apxJ("https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:"+encodeURIComponent(tk)+"&size=1");
+  try{const jp=await apxJ("https://flashapi.phs.vn/oapi/priceboard/symbol-latest-data?symbolList="+encodeURIComponent(tk)+"&fields=c,m");const rp=Array.isArray(jp)&&jp.find(x=>x.s===tk);const cp=Number(rp&&rp.c);if(cp>0)return {p:px(cp),s:"PHS"};}catch(e){}const j=await apxJ("https://finfo-api.vndirect.com.vn/v4/stock_prices?sort=date&q=code:"+encodeURIComponent(tk)+"&size=1");
   const d=j&&j.data&&j.data[0],c=d&&Number(d.close||d.adClose);
   if(!(c>0))throw new Error("stock");
   return {p:px(c),s:"VNDirect"};
