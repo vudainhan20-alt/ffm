@@ -93,9 +93,23 @@ async function fetchVndirect(tk) {
   return { p: Math.round(toVnd(c)), d: today() };
 }
 
+// Nguồn PHS: API thị trường công khai, không cần đăng nhập hay khóa
+async function fetchPhs(tk) {
+  const res = await fetch(
+    "https://flashapi.phs.vn/oapi/priceboard/symbol-latest-data?symbolList=" + tk + "&fields=c,m",
+    { headers: UA, signal: AbortSignal.timeout(12000) }
+  );
+  if (!res.ok) throw new Error("PHS HTTP " + res.status);
+  const j = await res.json();
+  const row = Array.isArray(j) ? j.find(x => x.s === tk) : null;
+  const c = Number(row?.c);
+  if (!(c > 0)) throw new Error("PHS không có giá");
+  return { p: Math.round(toVnd(c)), d: today() };
+}
+
 async function fetchStock(tk) {
   const errs = [];
-  for (const [name, fn] of [["Yahoo", fetchYahoo], ["TCBS", fetchTcbs], ["VNDirect", fetchVndirect]]) {
+  for (const [name, fn] of [["Yahoo", fetchYahoo], ["PHS", fetchPhs], ["TCBS", fetchTcbs], ["VNDirect", fetchVndirect]]) {
     try { return await fn(tk); } catch (e) { errs.push(name + ": " + e.message); }
   }
   throw new Error(errs.join(" | "));
@@ -183,7 +197,7 @@ async function main() {
   console.log("Tổng số mã cổ phiếu cần lấy:", tickers.length);
 
   const next = { fx: old.fx, gold: old.gold, stocks: {} };
-  try { next.fx = await fetchFx(); } catch (e) { console.log("Lỗi tỉ giá:", e.message); }
+  try { next.fx = { ...(await fetchFx()), t: new Date().toISOString() }; } catch (e) { console.log("Lỗi tỉ giá:", e.message); }
   try { next.gold = await fetchGold(); } catch (e) { console.log("Lỗi vàng:", e.message); }
 
   // Lấy giá theo nhóm 10 mã song song, giữa các nhóm nghỉ ngắn để tránh bị chặn
