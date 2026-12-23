@@ -36,48 +36,6 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/fetch_market.mjs
 
-      - name: Cài Python
-        id: python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Kiểm tra kết nối tới PyPI
-        id: pypi
-        continue-on-error: true
-        timeout-minutes: 2
-        run: |
-          code=$(curl -s -o /dev/null -w "%{http_code}" --max-time 20 https://pypi.org/simple/vnstock/ || echo "000")
-          echo "Mã HTTP từ PyPI: $code"
-          if [ "$code" != "200" ]; then
-            echo "::warning::Không kết nối được PyPI (mã $code)"
-            exit 1
-          fi
-
-      - name: Cài vnstock
-        id: pip
-        continue-on-error: true
-        timeout-minutes: 6
-        run: |
-          python -m pip install --quiet --upgrade pip || true
-          for i in 1 2 3; do
-            if python -m pip install --quiet --retries 3 --timeout 60 vnstock; then
-              echo "Cài vnstock thành công (lần $i)"
-              exit 0
-            fi
-            echo "Cài vnstock lỗi, thử lại lần $i sau 20 giây"
-            sleep 20
-          done
-          echo "::warning::Không cài được vnstock sau 3 lần thử"
-          exit 1
-
-      - name: Bổ sung giá bằng vnstock
-        id: vnstock
-        if: steps.pip.outcome == 'success'
-        continue-on-error: true
-        timeout-minutes: 8
-        run: python scripts/fetch_vnstock.py
-
       - name: Tổng kết lần chạy
         if: always()
         run: |
@@ -86,9 +44,6 @@ jobs:
             echo "| Bước | Trạng thái |"
             echo "|---|---|"
             echo "| Lấy giá (Node) | ${{ steps.node.outcome }} |"
-            echo "| Kết nối PyPI | ${{ steps.pypi.outcome }} |"
-            echo "| Cài vnstock | ${{ steps.pip.outcome }} |"
-            echo "| Bổ sung vnstock | ${{ steps.vnstock.outcome || 'bỏ qua' }} |"
           } >> "$GITHUB_STEP_SUMMARY"
           if [ "${{ steps.node.outcome }}" != "success" ]; then
             echo "::warning::Bước lấy giá Node không thành công, giữ dữ liệu cũ"
