@@ -600,7 +600,7 @@ function saveLastGood(){try{localStorage.setItem("giaCuoi",JSON.stringify(lastGo
 function applyLastGood(){
   const isStockKey=k=>!!SP0[k]||data.some(x=>x.tk===k);
   Object.keys(sp).forEach(k=>{if(sp[k]&&!sp[k].m&&!sp[k].src&&/^[A-Z]{3}$/.test(k)&&!isStockKey(k))delete sp[k]});
-  Object.keys(lastGood).forEach(k=>{if(/^[A-Z]{3}$/.test(k)&&!isStockKey(k)&&!(lastGood[k]&&lastGood[k].src))delete lastGood[k]});Object.keys(lastGood).forEach(k=>{if(lastGood[k]&&lastGood[k].p)sp[k]=pickNewer(sp[k],lastGood[k])})}function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
+  Object.keys(lastGood).forEach(k=>{if(/^[A-Z]{3}$/.test(k)&&!isStockKey(k)&&!(lastGood[k]&&lastGood[k].src))delete lastGood[k]});Object.keys(lastGood).forEach(k=>{if(lastGood[k]&&lastGood[k].p&&!(sp[k]&&sp[k].m))sp[k]=pickNewer(sp[k],lastGood[k])})}function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString("vi-VN")+" ₫";
 function load(){try{data=JSON.parse(localStorage.getItem("sothuchi")||"[]")}catch(e){data=[]}}
@@ -1148,7 +1148,7 @@ const APX={g:0,f:0,s:{},busy:false,ok:{}};let apxSp={};
 // Ngày của một giá (dd/mm/yyyy) dưới dạng yyyymmdd để so sánh; không có ngày thì trả về ""
 function dayKey(d){const m=String((d&&d.d)||"").match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?m[3]+m[2]+m[1]:""}
 // Giữ giá có ngày mới hơn; nếu bằng nhau thì giữ giá đang có trên máy (a)
-function pickNewer(a,b){if(!a)return b;if(!b)return a;return dayKey(b)>dayKey(a)?b:a}
+function pickNewer(a,b){if(!a)return b;if(!b)return a;if(a.m&&!b.m)return a;if(b.m&&!a.m)return b;return dayKey(b)>dayKey(a)?b:a}
 function mergeSp(local,remote){const out={...local};Object.keys(remote||{}).forEach(k=>{out[k]=pickNewer(local[k],remote[k])});return out}
 const apxT=(pr,ms)=>Promise.race([pr,new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms))]);
 const apxJ=(u,ms)=>apxT(fetch(u,{cache:"no-store"}).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}),ms||9000);
