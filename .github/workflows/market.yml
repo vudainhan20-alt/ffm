@@ -34,8 +34,9 @@ jobs:
           python-version: "3.11"
 
       - name: Bổ sung giá bằng vnstock
+        continue-on-error: true
         run: |
-          pip install --quiet vnstock
+          pip install --quiet vnstock || echo "Không cài được vnstock, bỏ qua"
           python scripts/fetch_vnstock.py || echo "vnstock lỗi, giữ giá cũ"
 
       - name: Lưu kết quả
