@@ -1,107 +1,107 @@
 {
   "fx": {
     "source": "Vietcombank",
-    "updated": "12/23/2026 7:35:15 AM",
+    "updated": "12/23/2026 8:36:56 AM",
     "rates": {
       "AUD": {
-        "buy": 16512.98,
-        "transfer": 16679.78,
-        "sell": 17214.18
+        "buy": 16534.57,
+        "transfer": 16701.59,
+        "sell": 17236.67
       },
       "CAD": {
-        "buy": 17690.79,
-        "transfer": 17869.49,
-        "sell": 18442
+        "buy": 17728.43,
+        "transfer": 17907.5,
+        "sell": 18481.22
       },
       "CHF": {
-        "buy": 29368.14,
-        "transfer": 29664.79,
-        "sell": 30615.21
+        "buy": 29423.61,
+        "transfer": 29720.82,
+        "sell": 30673.01
       },
       "CNY": {
-        "buy": 3790.64,
-        "transfer": 3828.93,
-        "sell": 3951.6
+        "buy": 3791.53,
+        "transfer": 3829.83,
+        "sell": 3952.53
       },
       "DKK": {
         "buy": null,
-        "transfer": 3668.3,
-        "sell": 3808.61
+        "transfer": 3666.24,
+        "sell": 3806.47
       },
       "EUR": {
-        "buy": 27216.69,
-        "transfer": 27491.61,
-        "sell": 28651.93
+        "buy": 27204.25,
+        "transfer": 27479.04,
+        "sell": 28638.82
       },
       "GBP": {
-        "buy": 32459.27,
-        "transfer": 32787.14,
-        "sell": 33837.59
+        "buy": 32509.86,
+        "transfer": 32838.24,
+        "sell": 33890.31
       },
       "HKD": {
-        "buy": 3234.99,
-        "transfer": 3267.66,
-        "sell": 3392.66
+        "buy": 3236.35,
+        "transfer": 3269.04,
+        "sell": 3394.09
       },
       "INR": {
         "buy": null,
-        "transfer": 279.53,
-        "sell": 291.57
+        "transfer": 279.88,
+        "sell": 291.93
       },
       "JPY": {
-        "buy": 155.46,
-        "transfer": 157.03,
-        "sell": 166.17
+        "buy": 155.5,
+        "transfer": 157.07,
+        "sell": 166.21
       },
       "KRW": {
-        "buy": 16.84,
-        "transfer": 18.71,
-        "sell": 20.3
+        "buy": 16.85,
+        "transfer": 18.72,
+        "sell": 20.31
       },
       "KWD": {
         "buy": null,
-        "transfer": 83646.28,
-        "sell": 87701.61
+        "transfer": 83678.38,
+        "sell": 87735.22
       },
       "MYR": {
         "buy": null,
-        "transfer": 6181.6,
-        "sell": 6316.16
+        "transfer": 6183.97,
+        "sell": 6318.58
       },
       "NOK": {
         "buy": null,
-        "transfer": 2574.91,
-        "sell": 2684.12
+        "transfer": 2575.17,
+        "sell": 2684.39
       },
       "RUB": {
         "buy": null,
-        "transfer": 300.52,
-        "sell": 332.66
+        "transfer": 300.33,
+        "sell": 332.45
       },
       "SAR": {
         "buy": null,
-        "transfer": 6913.65,
-        "sell": 7211.28
+        "transfer": 6916.31,
+        "sell": 7214.04
       },
       "SEK": {
         "buy": null,
-        "transfer": 2435.1,
-        "sell": 2538.38
+        "transfer": 2431.19,
+        "sell": 2534.3
       },
       "SGD": {
-        "buy": 19524.15,
-        "transfer": 19721.36,
-        "sell": 20393.96
+        "buy": 19527.14,
+        "transfer": 19724.38,
+        "sell": 20397.07
       },
       "THB": {
-        "buy": 674.31,
-        "transfer": 749.24,
-        "sell": 781.02
+        "buy": 675.76,
+        "transfer": 750.85,
+        "sell": 782.69
       },
       "USD": {
-        "buy": 25860,
-        "transfer": 25890,
-        "sell": 26270
+        "buy": 25870,
+        "transfer": 25900,
+        "sell": 26280
       }
     }
   },
@@ -110,16 +110,16 @@
     "d": "23/12/2026 · SJC mua vào"
   },
   "stocks": {
-    "VCB": {
-      "p": 45400,
-      "d": "23/12/2026",
-      "t": "2026-12-23T00:41:37.620Z"
-    },
     "FPT": {
       "p": 47800,
       "d": "23/12/2026",
-      "t": "2026-12-23T00:41:37.634Z"
+      "t": "2026-12-23T01:47:01.017Z"
+    },
+    "VCB": {
+      "p": 45400,
+      "d": "23/12/2026",
+      "t": "2026-12-23T01:47:01.026Z"
     }
   },
-  "fetchedAt": "2026-12-23T00:41:48.209Z"
+  "fetchedAt": "2026-12-23T01:47:11.730Z"
 }
