@@ -595,9 +595,9 @@ body.apx-gold #gpView{display:block}
 const CATS={out:["Ăn uống","Đi lại","Nhà ở","Hóa đơn","Mua sắm","Sức khỏe","Giải trí","Khác"],in:["Lương","Thưởng","Bán hàng","Lãi tiết kiệm","Ngoại tệ","Khác"],inv:["Vàng","Chứng khoán","Tiền mặt TK chứng khoán","Gửi tiết kiệm"],debt:["Vay ngân hàng","Thẻ tín dụng","Vay người quen","Trả góp","Khác"],fund:["Nạp vào quỹ","Rút khỏi quỹ"]};
 const SP0={VCB:{p:50800,d:"19/11/2026"},VNM:{p:51100,d:"19/11/2026"},FPT:{p:45000,d:"20/11/2026"},MBS:{p:15500,d:"20/11/2026"}};const FXR={};let sp={...SP0,...FXR};
 // Giá lấy thành công gần nhất của từng mã/tỉ giá, dùng khi lần lấy sau thất bại
-let lastGood={};try{lastGood=JSON.parse(localStorage.getItem("giaCuoi")||"{}")||{}}catch(e){}
+let lastGood={};try{lastGood=JSON.parse(localStorage.getItem("giaCuoi")||"{}")||{}}catch(e){} let MANPX={};try{MANPX=JSON.parse(localStorage.getItem("giaTay")||"{}")||{}}catch(e){}
 function saveLastGood(){try{localStorage.setItem("giaCuoi",JSON.stringify(lastGood))}catch(e){}}
-function applyLastGood(){
+function applyManualPx(){Object.keys(MANPX).forEach(k=>{if(MANPX[k]&&MANPX[k].p)sp[k]=MANPX[k]})}function applyLastGood(){applyManualPx();
   const isStockKey=k=>!!SP0[k]||data.some(x=>x.tk===k);
   Object.keys(sp).forEach(k=>{if(sp[k]&&!sp[k].m&&!sp[k].src&&/^[A-Z]{3}$/.test(k)&&!isStockKey(k))delete sp[k]});
   Object.keys(lastGood).forEach(k=>{if(/^[A-Z]{3}$/.test(k)&&!isStockKey(k)&&!(lastGood[k]&&lastGood[k].src))delete lastGood[k]});Object.keys(lastGood).forEach(k=>{if(lastGood[k]&&lastGood[k].p&&!(sp[k]&&sp[k].m))sp[k]=pickNewer(sp[k],lastGood[k])})}function applyFx(){const iso=d=>String(d).split("/").reverse().join("");Object.keys(FXR).forEach(k=>{if(!sp[k]||iso(sp[k].d)<iso(FXR[k].d))sp[k]=FXR[k]})}let editId=null;let gold={p:12850000,d:"giá SJC thu mua sáng 22/11/2026"};let type="in",data=[],view=new Date();view.setDate(1);
@@ -1133,7 +1133,7 @@ $("px").oninput=()=>{fmtIn($("px"));autoAmt()};
 $("tk").oninput=()=>{$("tk").value=$("tk").value.toUpperCase();updTk()};
 $("tkChips").onclick=e=>{const b=e.target.closest("[data-n]");if(!b)return;$("tk").value=b.dataset.n;updTk();$("qty").focus()};
 $("stock").oninput=e=>{if(e.target.dataset.k||e.target.dataset.sqty)fmtIn(e.target)};
-$("stock").onchange=e=>{const i=e.target;if(i.dataset.sqty){const x=data.find(y=>String(y.id)===i.dataset.sqty);const v=num(i.value);if(x&&v>0){x.qty=v;if(x.px&&!x.divStock&&x.amt>0)x.amt=Math.round(v*x.px);save();render()}return}if(!i.dataset.k)return;const v=num(i.value);if(v)sp[i.dataset.k]={p:v,d:nowVN(),t:Date.now(),m:1,src:"nhập tay"};else delete sp[i.dataset.k];saveSp();render()};
+$("stock").onchange=e=>{const i=e.target;if(i.dataset.sqty){const x=data.find(y=>String(y.id)===i.dataset.sqty);const v=num(i.value);if(x&&v>0){x.qty=v;if(x.px&&!x.divStock&&x.amt>0)x.amt=Math.round(v*x.px);save();render()}return}if(!i.dataset.k)return;const v=num(i.value);if(v){sp[i.dataset.k]={p:v,d:nowVN(),t:Date.now(),m:1,src:"nhập tay"};MANPX[i.dataset.k]=sp[i.dataset.k]}else{delete sp[i.dataset.k];delete MANPX[i.dataset.k]}try{localStorage.setItem("giaTay",JSON.stringify(MANPX))}catch(e){}saveSp();render()};
 function twoTap(b,fn){if(b.dataset.arm){fn();return}b.dataset.arm="1";const t=b.textContent;b.textContent="Xóa?";setTimeout(()=>{b.dataset.arm="";b.textContent=t},3000)}
 function lotClick(e){if(e.target.closest("[data-tkcash]")){openInv("Tiền mặt TK chứng khoán");return}const ed=e.target.closest("[data-edit]");if(ed){startEdit(ed.dataset.edit);return}const b=e.target.closest("[data-id]");if(!b)return;twoTap(b,()=>{delTx(b.dataset.id);save();render()})}
 $("gold").oninput=e=>{if(e.target.dataset.gchi){const v=e.target.value.replace(/[^\d.,]/g,"");if(v!==e.target.value)e.target.value=v}};
