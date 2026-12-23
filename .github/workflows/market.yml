@@ -28,6 +28,16 @@ jobs:
           FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
         run: node scripts/fetch_market.mjs
 
+      - name: Cài Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Bổ sung giá bằng vnstock
+        run: |
+          pip install --quiet vnstock
+          python scripts/fetch_vnstock.py || echo "vnstock lỗi, giữ giá cũ"
+
       - name: Lưu kết quả
         run: |
           git config user.name "market-bot"
