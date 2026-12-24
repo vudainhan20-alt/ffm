@@ -196,9 +196,22 @@ async function main() {
   const tickers = await loadTickers();
   console.log("Tổng số mã cổ phiếu cần lấy:", tickers.length);
 
-  const next = { fx: old.fx, gold: old.gold, stocks: {} };
-  try { next.fx = { ...(await fetchFx()), t: new Date().toISOString() }; } catch (e) { console.log("Lỗi tỉ giá:", e.message); }
-  try { next.gold = await fetchGold(); } catch (e) { console.log("Lỗi vàng:", e.message); }
+  const next = { fx: old.fx, gold: old.gold, dailyDay: old.dailyDay, stocks: {} };
+
+  // Vàng và tỉ giá Vietcombank: lấy một lần mỗi ngày, từ 8h sáng (giờ Việt Nam)
+  const vnDay = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+  const vnHour = Number(new Date().toLocaleTimeString("en-GB", { timeZone: "Asia/Ho_Chi_Minh", hour: "2-digit", hour12: false }).slice(0, 2));
+  const dailyDue = (old.dailyDay !== vnDay && vnHour >= 8) || !old.gold || !old.fx;
+  if (dailyDue) {
+    next.dailyDay = vnDay;
+    try { next.fx = { ...(await fetchFx()), t: new Date().toISOString() }; }
+    catch (e) { console.log("Lỗi tỉ giá:", e.message); }
+    try { next.gold = await fetchGold(); }
+    catch (e) { console.log("Lỗi vàng:", e.message); }
+    console.log("Đã lấy vàng và tỉ giá trong ngày", vnDay);
+  } else {
+    console.log("Vàng và tỉ giá: đã lấy hôm nay, chờ 8h sáng ngày mai");
+  }
 
   // Lấy giá theo nhóm 10 mã song song, giữa các nhóm nghỉ ngắn để tránh bị chặn
   const BATCH = 10;
