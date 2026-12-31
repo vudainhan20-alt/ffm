@@ -2308,7 +2308,15 @@ async function wkRun(manual){
     else wkOpenWith(key);
   }finally{wkBusy=false}
 }
-$("wkOpen").onclick=()=>{wkKind="month";wkOpenWith();if(!wkLoad().some(x=>x.kind==="month"))wkRunMonth(true)};
+$("wkOpen").onclick=()=>{
+  wkKind="month";
+  const last=wkLoad().find(x=>x.kind==="month");
+  wkOpenWith();
+  if(!last||!last.ai) wkRunMonth(true);
+};
+// Tự kiểm tra mỗi 5 phút khi app đang mở; chỉ tạo báo cáo vào ngày cuối tháng từ 20:00 (giờ VN)
+setTimeout(()=>wkRunMonth(false),8000);
+setInterval(()=>{if(!document.hidden)wkRunMonth(false)},5*60*1000);
 $("wkClose").onclick=()=>{$("wkOv").hidden=true};
 $("wkOv").addEventListener("click",e=>{if(e.target===$("wkOv"))$("wkOv").hidden=true});
 /* Không tự gọi Gemini khi mở app: báo cáo chỉ tạo khi bạn bấm mở */
@@ -2320,16 +2328,40 @@ const WK_MKEY="baoCaoThang";
 // Mốc báo cáo tháng: 20:00 ngày cuối cùng của mỗi tháng; nếu chưa tới mốc thì lấy tháng trước
 const wkLastEvening=(y,m)=>new Date(y,m+1,0,20,0,0);
 function wkMonthDue(now){let d=wkLastEvening(now.getFullYear(),now.getMonth());if(d>now)d=wkLastEvening(now.getFullYear(),now.getMonth()-1);return d}
+let wkMonthTry=0;
+// Giờ Việt Nam bất kể múi giờ của máy
+function vnParts(){
+  const f=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Ho_Chi_Minh",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",hour12:false});
+  const o={};f.formatToParts(new Date()).forEach(x=>o[x.type]=x.value);
+  return {y:+o.year,m:+o.month,d:+o.day,h:+o.hour%24};
+}
+// Chỉ đúng khi là ngày cuối cùng của tháng và đã tới 20:00 giờ Việt Nam
+function wkIsMonthEndSlot(){
+  const p=vnParts();
+  return p.d===new Date(p.y,p.m,0).getDate()&&p.h>=20;
+}
 async function wkRunMonth(manual){
   if(wkBusy)return;
-  const now=new Date(),due=wkMonthDue(now);
-  const last=new Date(due.getFullYear(),due.getMonth()+1,0);
-  const first=new Date(due.getFullYear(),due.getMonth(),1);
+  const now=new Date();
+  let first,last;
+  if(manual){
+    const due=wkMonthDue(now);
+    last=new Date(due.getFullYear(),due.getMonth()+1,0);
+    first=new Date(due.getFullYear(),due.getMonth(),1);
+  }else{
+    if(!wkIsMonthEndSlot())return;
+    const p=vnParts();
+    last=new Date(p.y,p.m,0);
+    first=new Date(p.y,p.m-1,1);
+  }
   const key="M"+wkDay(last).slice(0,7).replace("-","");
   if(!manual){
     if(!data.length)return;
     if(!aiBackend&&Date.now()-WK_T0<120000)return;
-    if(wkLoad().some(x=>x.key===key))return;
+    if(wkLoad().some(x=>x.key===key&&x.ai))return;
+    if(!data.some(x=>x.date>=wkDay(first)&&x.date<=wkDay(last)))return;
+    if(Date.now()-wkMonthTry<30*60000)return;
+    wkMonthTry=Date.now();
   }
   wkBusy=true;
   try{
@@ -2337,6 +2369,10 @@ async function wkRunMonth(manual){
     r.kind="month";
     r.title=String(last.getMonth()+1).padStart(2,"0")+"/"+last.getFullYear();
     r.ai=await wkAI(r);
+    if(!r.ai){
+      if(manual)alert("Chưa lấy được nhận xét AI. Kiểm tra mạng rồi thử lại.");
+      return;
+    }
     r.key=key;r.made=now.toISOString();
     const list=[r,...wkLoad().filter(x=>x.key!==key)].slice(0,90);
     try{localStorage.setItem(WK_LIST,JSON.stringify(list));localStorage.setItem(WK_MKEY,key)}catch(e){}
