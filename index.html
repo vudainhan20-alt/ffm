@@ -2315,6 +2315,10 @@ function wkAutoMonth(){
   const first=new Date(n.getFullYear(),n.getMonth()-1,1);
   const last=new Date(n.getFullYear(),n.getMonth(),0);
   const key="M"+wkDay(last).slice(0,7).replace("-","");
+  // Xóa báo cáo tạo bằng bản cũ (không có v:2) để tạo lại theo công thức mới
+  if(wkLoad().some(x=>x.key===key&&x.v!==2)){
+    try{localStorage.setItem(WK_LIST,JSON.stringify(wkLoad().filter(x=>!(x.key===key&&x.v!==2))))}catch(e){}
+  }
   if(wkLoad().some(x=>x.key===key))return;
   if(!data.some(x=>x.date>=wkDay(first)&&x.date<=wkDay(last)))return;
   const r=wkBuild(last,wkDay(first));
@@ -2324,6 +2328,7 @@ function wkAutoMonth(){
   r.exp=S.spend;
   r.net=r.inc-r.exp;
   r.kind="month";
+  r.v=2;
   r.key=key;
   r.title=String(last.getMonth()+1).padStart(2,"0")+"/"+last.getFullYear();
   r.made=n.toISOString();
