@@ -2205,8 +2205,8 @@ function wkRender(r){
       <div class="wk-card"><small>Số tiền vay thêm</small><b>${fmt(r.debt)}</b></div>
       <div class="wk-card" style="grid-column:1/-1"><small>Số tiền nợ đã trả</small><b>${fmt(r.repaid||0)}</b></div>
     </div>
-    <h3>Phân tích AI</h3>
-    ${r.ai?`<div class="wk-ai">${mdToHtml(r.ai)}</div>`:'<p class="wk-mute">Đang tạo phân tích AI, sẽ tự hiện khi xong.</p>'}
+    
+    ${r.ai?`<h3>Phân tích AI</h3><div class="wk-ai">${mdToHtml(r.ai)}</div>`:""}
     <p class="wk-mute">Tạo lúc ${new Date(r.made).toLocaleString("vi-VN")}</p>`;
   const nc=r.net>=0?"in":"out";
   const pr=r.prices?Object.entries(r.prices):[];
@@ -2308,7 +2308,32 @@ async function wkRun(manual){
     else wkOpenWith(key);
   }finally{wkBusy=false}
 }
-$("wkOpen").onclick=()=>{wkKind="month";wkOpenWith();if(!wkLoad().some(x=>x.kind==="month"))wkRunMonth(true)};
+// Tự tổng hợp báo cáo cho tháng trước từ dữ liệu giao dịch (không dùng AI)
+function wkAutoMonth(){
+  if(!data.length)return;
+  const n=new Date();
+  const first=new Date(n.getFullYear(),n.getMonth()-1,1);
+  const last=new Date(n.getFullYear(),n.getMonth(),0);
+  const key="M"+wkDay(last).slice(0,7).replace("-","");
+  if(wkLoad().some(x=>x.key===key))return;
+  if(!data.some(x=>x.date>=wkDay(first)&&x.date<=wkDay(last)))return;
+  const r=wkBuild(last,wkDay(first));
+  r.kind="month";
+  r.key=key;
+  r.title=String(last.getMonth()+1).padStart(2,"0")+"/"+last.getFullYear();
+  r.made=n.toISOString();
+  const list=[r,...wkLoad()].slice(0,90);
+  try{localStorage.setItem(WK_LIST,JSON.stringify(list))}catch(e){}
+}
+setTimeout(wkAutoMonth,5000);
+setInterval(wkAutoMonth,60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)wkAutoMonth()});
+
+$("wkOpen").onclick=()=>{
+  wkKind="month";
+  wkAutoMonth();
+  wkOpenWith();
+};
 $("wkClose").onclick=()=>{$("wkOv").hidden=true};
 $("wkOv").addEventListener("click",e=>{if(e.target===$("wkOv"))$("wkOv").hidden=true});
 /* Không tự gọi Gemini khi mở app: báo cáo chỉ tạo khi bạn bấm mở */
@@ -2320,30 +2345,17 @@ const WK_MKEY="baoCaoThang";
 // Mốc báo cáo tháng: 20:00 ngày cuối cùng của mỗi tháng; nếu chưa tới mốc thì lấy tháng trước
 const wkLastEvening=(y,m)=>new Date(y,m+1,0,20,0,0);
 function wkMonthDue(now){let d=wkLastEvening(now.getFullYear(),now.getMonth());if(d>now)d=wkLastEvening(now.getFullYear(),now.getMonth()-1);return d}
-async function wkRunMonth(manual){
-  if(wkBusy)return;
-  const now=new Date(),due=wkMonthDue(now);
-  const last=new Date(due.getFullYear(),due.getMonth()+1,0);
-  const first=new Date(due.getFullYear(),due.getMonth(),1);
-  const key="M"+wkDay(last).slice(0,7).replace("-","");
-  if(!manual){
-    if(!data.length)return;
-    if(!aiBackend&&Date.now()-WK_T0<120000)return;
-    if(wkLoad().some(x=>x.key===key))return;
-  }
-  wkBusy=true;
+// Báo cáo tháng do server tạo (20:00 ngày cuối tháng, giờ VN) và lưu ở reports/{key}
+async function wkFetchMonth(){
+  if(!DB)return null;
   try{
-    const r=wkBuild(last,wkDay(first));
-    r.kind="month";
-    r.title=String(last.getMonth()+1).padStart(2,"0")+"/"+last.getFullYear();
-    r.ai=await wkAI(r);
-    r.key=key;r.made=now.toISOString();
-    const list=[r,...wkLoad().filter(x=>x.key!==key)].slice(0,90);
-    try{localStorage.setItem(WK_LIST,JSON.stringify(list));localStorage.setItem(WK_MKEY,key)}catch(e){}
-    if(!manual){wkNotify(r);wkOpenWith(key)}
-    else wkOpenWith(key);
-  }finally{wkBusy=false}
+    const q=await DB.collection("reports").orderBy("key","desc").limit(1).get();
+    if(q.empty)return null;
+    const d=q.docs[0].data();
+    return {...d,top:(d.top||[]).map(t=>[t.c,t.v]),kind:"month"};
+  }catch(e){return null}
 }
+
 
 
 
